@@ -492,7 +492,7 @@ const LOOKS = {
     arms(c, 64, 116, 40, 250, 18);
     lower(c, pose, 84, 262, 24, 394);
   } },
-  Abby: { h: 150, face: [100, 82, 40], draw(c, pose) {
+  Abi: { h: 150, face: [100, 82, 40], draw(c, pose) {
     for (let i = 0; i < 14; i++) { const a = Math.PI * (.8 + i / 13 * 1.4); blob(c, 100 + Math.cos(a) * 46, 84 + Math.sin(a) * 46, 16); } // curly hair
     for (let i = 0; i < 5; i++) { blob(c, 52 + (i % 2) * 5, 110 + i * 18, 15); blob(c, 148 - (i % 2) * 5, 110 + i * 18, 15); }
     head(c, 100, 82, 40);
@@ -669,7 +669,7 @@ function pickScene() {
 }
 function showLooks() {
   $("lookGrid").innerHTML = "";
-  ["Hazel", "Kate", "Mum", "Dad", "Abby", "Uncle Juz", "Santa", "Elf", "Snowman", "Mermaid", "Dog", "Cat", "Kangaroo"].filter(n => LOOKS[n]).forEach(n => {
+  ["Hazel", "Kate", "Mum", "Dad", "Abi", "Uncle Juz", "Santa", "Elf", "Snowman", "Mermaid", "Dog", "Cat", "Kangaroo"].filter(n => LOOKS[n]).forEach(n => {
     const b = document.createElement("button"); b.className = "pick" + (n === round.hider ? " mine" : "");
     b.appendChild(lookThumb(n)); b.append(n);
     b.onclick = () => { round.look = makeLook(n, "stand"); round.h = LOOKS[n].h; round.x = 200; round.y = H - round.h / 2 - 40; round.ang = 0; round.flip = 1; undoStack = []; openHide(); };

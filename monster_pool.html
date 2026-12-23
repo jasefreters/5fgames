@@ -151,7 +151,7 @@ function portrait(kind) {
   const circle = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const L = {
     hazel: { skin: "#f7d6c4", hair: "#d8b06a", shirt: "#c7b2e8", style: "long" },
-    abby: { skin: "#f7d6c4", hair: "#d4a95e", shirt: "#f48fb1", style: "curly" },
+    abi: { skin: "#f7d6c4", hair: "#d4a95e", shirt: "#f48fb1", style: "curly" },
     kate: { skin: "#f9d9c8", hair: "#6b4a30", shirt: "#12a5b5", style: "messy" },
     mum: { skin: "#f6cfb6", hair: "#9a4a2a", shirt: "stripes", style: "wavy" },
     dad: { skin: "#f0c3a4", hair: "#86643f", shirt: "#c9775d", style: "side" },
@@ -199,12 +199,12 @@ function portrait(kind) {
 }
 const KIDS = [
   { id: "hazel", name: "Hazel", note: "oldest", hair: "#d8b06a", suit: "#b39ddb", style: "long" },
-  { id: "abby", name: "Abby", note: "curly hair", hair: "#d4a95e", suit: "#f06292", style: "curly" },
+  { id: "abi", name: "Abi", note: "curly hair", hair: "#d4a95e", suit: "#f06292", style: "curly" },
   { id: "kate", name: "Kate", note: "youngest", hair: "#6b4a30", suit: "#12a5b5", style: "messy" },
 ];
-const PICS = {}; ["hazel", "abby", "kate", "mum", "dad"].forEach(k => PICS[k] = portrait(k));
+const PICS = {}; ["hazel", "abi", "kate", "mum", "dad"].forEach(k => PICS[k] = portrait(k));
 let chosen = 0;
-try { chosen = Math.max(0, KIDS.findIndex(k => k.id === localStorage.getItem("monster-pool-kid"))); } catch (e) {}
+try { chosen = Math.max(0, KIDS.findIndex(k => k.id === (localStorage.getItem("monster-pool-kid") || "").replace("abby", "abi"))); } catch (e) {}
 function renderKids() {
   $("kids").innerHTML = KIDS.map((k, i) => `<button class="kid${i === chosen ? " sel" : ""}" data-i="${i}"><img src="${PICS[k.id]}" alt="">${k.name}<small>${k.note}</small></button>`).join("");
 }
