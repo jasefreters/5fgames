@@ -33,7 +33,7 @@
   h1 { font-size: clamp(36px, 11vw, 58px); line-height: 1; color: var(--blue); text-shadow: 0 3px 0 #fff, 0 6px 0 #b3e5fc; text-align: center; margin: 12px 12px 6px; }
   h2 { font-size: clamp(24px, 7vw, 34px); line-height: 1.1; color: var(--blue); text-align: center; margin: 12px 12px 4px; }
   .lead { text-align: center; font-weight: 700; margin: 2px 16px 10px; font-size: 16px; line-height: 1.35; max-width: 460px; }
-  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 480px; padding: 0 12px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(6px, 1.6vw, 10px); width: 100%; max-width: 600px; padding: 0 12px; }
   .card { border: 4px solid #fff; background: #fff; border-radius: 20px; padding: 6px 4px 8px; font-weight: 900; font-size: 18px; box-shadow: 0 4px 0 rgba(2,60,100,.16); }
   .card canvas { width: 100%; display: block; pointer-events: none; }
   .card small { display: block; font-size: 13px; line-height: 1.15; margin-top: 4px; padding: 6px 2px; border-radius: 12px; background: #eceff1; color: #455a64; }
@@ -198,18 +198,19 @@ paintSound();
 // =====================================================================
 //  THE SKATERS AND THEIR WARDROBE
 // =====================================================================
-const WHO = ["hazel", "daddy", "abi"];
+const WHO = ["hazel", "daddy", "abi", "kate"];
 const LOOK = {
   hazel: { name: "Hazel", c: "#7e57c2", skin: "#f6cfb2", hair: "#d8b06a", size: 1 },
   daddy: { name: "Daddy", c: "#c0522f", skin: "#f0c3a4", hair: "#86643f", size: 1.27 },
-  abi: { name: "Abi", c: "#d81b60", skin: "#f6cfb2", hair: "#d4a95e", size: .95 }
+  abi: { name: "Abi", c: "#d81b60", skin: "#f6cfb2", hair: "#d4a95e", size: .95 },
+  kate: { name: "Kate", c: "#0b7f8c", skin: "#f9d9c8", hair: "#6b4a30", size: .84 }
 };
 const pick = {}; WHO.forEach(w => pick[w] = { human: false, dolphin: false });
 const trophies = store.get("iceskate-trophies", {}); if (trophies.abby) { trophies.abi = (trophies.abi || 0) + trophies.abby; delete trophies.abby; }
 WHO.forEach(w => trophies[w] = trophies[w] || 0);
 
 const RAINBOW = ["#ef5350", "#ffa726", "#ffee58", "#66bb6a", "#42a5f5", "#ab47bc"];
-const COLOURS = { purple: "#7e57c2", pink: "#ec4899", red: "#e53935", orange: "#c0522f", yellow: "#fbc02d", green: "#43a047", blue: "#1e88e5", black: "#37414f", rainbow: "rainbow" };
+const COLOURS = { purple: "#7e57c2", pink: "#ec4899", red: "#e53935", orange: "#c0522f", yellow: "#fbc02d", green: "#43a047", teal: "#12a5b5", blue: "#1e88e5", black: "#37414f", rainbow: "rainbow" };
 const SKATES = { lilac: ["#f3e5f5", "#b07ce8"], rose: ["#ffe4f0", "#ff6fae"], sky: ["#e3f6ff", "#3fb0f0"], mint: ["#e6fff4", "#35c9a0"], gold: ["#fff8dc", "#f2b21b"], rainbow: ["#fff", "rainbow"] };
 const NAILS = { none: null, pink: ["#ff3d9a"], purple: ["#9c4dff"], blue: ["#2196f3"], red: ["#e5173f"], gold: ["#ffc021"], rainbow: ["#ff3d5a", "#ff9800", "#ffe100", "#2fc46b", "#2196f3"] };
 const WARDROBE = [
@@ -219,7 +220,7 @@ const WARDROBE = [
   { key: "skates", title: "Ice skates", sw: Object.fromEntries(Object.entries(SKATES).map(([k, v]) => [k, v[1]])) },
   { key: "nails", title: "Press-on nails", sw: Object.fromEntries(Object.entries(NAILS).map(([k, v]) => [k, !v ? "none" : v.length > 1 ? "rainbow" : v[0]])) }
 ];
-const OUTFIT = { hazel: { top: "dress", col: "purple", hat: "none", skates: "lilac", nails: "pink" }, daddy: { top: "jumper", col: "orange", hat: "none", skates: "sky", nails: "none" }, abi: { top: "dress", col: "pink", hat: "none", skates: "rose", nails: "purple" } };
+const OUTFIT = { hazel: { top: "dress", col: "purple", hat: "none", skates: "lilac", nails: "pink" }, daddy: { top: "jumper", col: "orange", hat: "none", skates: "sky", nails: "none" }, abi: { top: "dress", col: "pink", hat: "none", skates: "rose", nails: "purple" }, kate: { top: "dress", col: "teal", hat: "none", skates: "mint", nails: "blue" } };
 { const saved = store.get("iceskate-outfits", {}); WHO.forEach(w => WARDROBE.forEach(r => { const v = saved[w] && saved[w][r.key]; if (v && (r.opts || r.sw)[v]) OUTFIT[w][r.key] = v; })); }
 
 function dot(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
@@ -292,6 +293,7 @@ function drawSkater(c, who, o = {}) {
   c.fillStyle = L.hair;
   if (who === "hazel") { c.beginPath(); c.moveTo(-6, -82); c.quadraticCurveTo(-20, -78, -18 - go * 5, -40); c.quadraticCurveTo(-8, -36, 1, -42); c.lineTo(4, -70); c.fill(); }
   if (who === "abi") for (const [x, y, r] of [[-13, -76, 7], [-16, -66, 7.5], [-17, -56, 7.5], [-14, -47, 7], [-7, -44, 6], [10, -50, 4.5]]) dot(c, x - go * 2, y, r);
+  if (who === "kate") for (const [x, y, q] of [[-12, -78, 7], [-17, -69, 7], [-15, -59, 7.5], [-19, -52, 5], [-10, -51, 6.5]]) dot(c, x - go * 2, y, q);
   const fat = F.top === "puffer" ? 8.5 : 6.5, arm = (sx, sy, ...p) => { line(c, sleeve, fat, sx, sy, p[0], p[1], p[2], p[3]); drawMitt(c, p[2], p[3], Math.atan2(p[3] - p[1], p[2] - p[0]), L.skin, F.nails); };
   if (o.hang !== undefined) arm(-6, -48, -13, -66, -7, -88); else if (o.cheer) arm(-7, -48, -15, -56, -17, -68); else if (o.hold) arm(4, -46, 13, -40, 24, -38); else if (o.sit) arm(-6, -46, -14, -38, -17, -28); else if (o.air) arm(-6, -48, -17, -54, -24, -60); else arm(-5, -47, -11 - sw * 5, -40, -13 - sw * 9, -31);
   // clothes
@@ -306,6 +308,7 @@ function drawSkater(c, who, o = {}) {
   if (who === "daddy") { c.beginPath(); c.arc(1, -68, 14.6, Math.PI * .92, Math.PI * 1.93); c.quadraticCurveTo(8, -78, -4, -74); c.quadraticCurveTo(-9, -70, -9, -64); c.closePath(); c.fill(); }
   else { c.beginPath(); c.arc(1, -68, 15, Math.PI * .8, Math.PI * 1.9); c.quadraticCurveTo(3, -76, -6, -62); c.closePath(); c.fill(); }
   if (who === "abi") for (let i = 0; i < 7; i++) { const a = Math.PI * (1 + i / 6 * .85); dot(c, 1 + Math.cos(a) * 14, -68 + Math.sin(a) * 13, 5.4); }
+  if (who === "kate") for (const [x, y, q] of [[-7, -81, 5], [2, -83, 4.6], [10, -79, 4], [-13, -72, 4.5]]) dot(c, x, y, q);        // messy bits
   // face
   c.fillStyle = "#2b2b3a";
   if (o.sit) { for (const x of [4, 11]) { line(c, "#2b2b3a", 1.4, x - 1.8, -69.8, x + 1.8, -66.2); line(c, "#2b2b3a", 1.4, x + 1.8, -69.8, x - 1.8, -66.2); } dot(c, 8, -59.5, 2.2); }
@@ -412,7 +415,7 @@ function cards() {
       const w = b.dataset.w, on = pick[w][key], c = b.querySelector("canvas").getContext("2d");
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
       b.querySelector("span").textContent = LOOK[w].name + (key === "human" && trophies[w] ? " 🏆" + trophies[w] : "");
-      b.querySelector("small").textContent = key === "human" ? (on ? "👆 Playing" : "🤖 Computer") : on ? "🐬 Got one!" : "Can I have a dolphin?";
+      b.querySelector("small").textContent = key === "human" ? (on ? "👆 Playing" : "🤖 Computer") : on ? "🐬 Got one!" : "Dolphin, please!";
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 260, 250); c.translate(key === "dolphin" && on ? 82 : 128, 238); c.scale(1.86, 1.86); drawPair(c, w, key === "dolphin" && on, { stand: true, cheer: key === "human" && on });
     });
   }
@@ -425,8 +428,8 @@ $("again").onclick = () => { SFX.tap(); show("race"); };
 function drawHome(t) {
   const [c, W, H] = fitCanvas($("homeCv")), s = Math.max(H / 260, .7); c.scale(s, s); const vw = W / s, vh = H / s, top = vh * .56;
   drawWall(c, 40, vw, top, top); drawIce(c, 0, vw, top, vh - top);
-  const gap = Math.min(105, vw / 3.5);
-  WHO.forEach((w, i) => { c.save(); c.translate(vw / 2 + (1 - i) * gap - 8, vh - 26 + (CALM ? 0 : Math.sin(t * 2 + i) * 3)); drawSkater(c, w, { t: t * .7 + i, go: CALM ? .4 : .8 }); c.restore(); });
+  const gap = Math.min(100, vw / 4.4);
+  WHO.forEach((w, i) => { c.save(); c.translate(vw / 2 + (1.5 - i) * gap - 6, vh - 26 + (CALM ? 0 : Math.sin(t * 2 + i) * 3)); drawSkater(c, w, { t: t * .7 + i, go: CALM ? .4 : .8 }); c.restore(); });
 }
 function drawPub(t) {
   const [c, W, H] = fitCanvas($("pubCv")), s = Math.max(H / 230, .7); c.scale(s, s); const vw = W / s, vh = H / s, m = vw / 2;
@@ -543,9 +546,9 @@ function startRace() {
   for (let r = 0; r < 4; r++) for (let j = 0; j <= r; j++) pins.push({ x: PINX + r * (big ? 32 : 26), d: .5 + (j - r / 2) * (big ? .24 : .2), hit: 0, by: null });
   T = { big, gates, pins, pengs: PENGS.map((x, i) => ({ x, ph: rand(0, 6), sp: rand(1.1, 1.5) * (i % 2 ? -1 : 1), d: .5, hit: 0 })) }; movePenguins();
   P = WHO.map((who, i) => {
-    const { human, dolphin } = pick[who], home = .16 + i * .34;
+    const { human, dolphin } = pick[who], home = .12 + ["daddy", "hazel", "abi", "kate"].indexOf(who) * .27;      // tallest at the back, so you can see everyone
     return { who, human, dolphin, home, x: 90, d: home, v: 0, z: 0, vz: 0, state: "skate", jumps: 0, rung: 0, swing: 0, queue: 0, wait: 0, tramp: dolphin, bars: dolphin, limbo: dolphin, duck: 0, ramp: false, safe: 0, wet: false, fallT: 0, bonkT: 0, strike: 0, ptr: null, idle: 0, auto: false, place: 0, say: "", sayT: 0, moved: false, stride: 0, ghost: 0, bowled: 0, waitSay: 0, sx: 0, sy: 0, reach: 200, y0: 0, y1: 1,
-      ai: { pace: rand(.64, .83), off: (i - 1) * .06, slip: 0, seen: -1, box: Math.random() < .2, splash: Math.random() < .15 } };
+      ai: { pace: rand(.62, .8), off: (i - 1.5) * .045, slip: 0, seen: -1, box: Math.random() < .2, splash: Math.random() < .15 } };
   });
 }
 function movePenguins() { T.pengs.forEach(g => { g.d = .5 + .4 * Math.sin(raceT * g.sp + g.ph); g.way = Math.cos(raceT * g.sp + g.ph) * g.sp; }); }
@@ -657,13 +660,13 @@ function step(p, dt) {
   if (hit && !p.bowled && p.human) { SFX.pins(); buzz([20, 30, 20]); }
   p.bowled += hit;
   if (p.bowled && !p.counted && f > PINX + 125) { p.counted = true; if (p.bowled === 10) { p.strike = 1; say(p, "STRIKE! Zoom!", 1.6); if (p.human) SFX.cheer(); } else say(p, p.bowled + (p.bowled === 1 ? " pin!" : " pins!"), 1.4); }
-  if (p.x >= FIN) { p.place = ++placed; p.state = "done"; say(p, ["", "1st place!", "2nd!", "3rd!"][p.place], 9); if (p.place === 1 || p.human) SFX.cheer(); }
+  if (p.x >= FIN) { p.place = ++placed; p.state = "done"; say(p, ["", "1st place!", "2nd!", "3rd!", "4th!"][p.place], 9); if (p.place === 1 || p.human) SFX.cheer(); }
 }
 
 // skaters never bump: when they touch they turn into ghosts and glide through
 function ghosts(dt) {
   ghostWait -= dt; const now = new Set();
-  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const a = P[i], b = P[j], key = i + "" + j, touch = a.state !== "done" && b.state !== "done" && Math.abs(a.x - b.x) < 36 && Math.abs(a.d - b.d) < .15;
     if (touch) { now.add(a); now.add(b); if (!near[key] && ghostWait <= 0 && (a.human || b.human)) { ghostWait = 1.6; const by = [a, b].sort((p, q) => !!VOICE[q.who] - !!VOICE[p.who] || q.v - p.v)[0]; if (by.sayT <= 0) say(by, "Oooooh!", 1); if (soundOn && !playVoice(by.who)) SFX.ghost(1 / LOOK[by.who].size); } }
     near[key] = touch;
@@ -858,16 +861,16 @@ document.addEventListener("contextmenu", e => { if (e.target.tagName === "CANVAS
 let confetti = [], order = [];
 function startWin() {
   order = [...P].sort((a, b) => a.place - b.place); const w = order[0]; trophies[w.who]++; store.set("iceskate-trophies", trophies);
-  $("winText").textContent = LOOK[w.who].name + " wins!"; $("winSub").textContent = order.slice(1).map((p, i) => LOOK[p.who].name + " came " + ["2nd", "3rd"][i]).join(", ") + ". Great skating!";
+  $("winText").textContent = LOOK[w.who].name + " wins!"; $("winSub").textContent = order.slice(1).map((p, i) => LOOK[p.who].name + " came " + ["2nd", "3rd", "4th"][i]).join(", ") + ". Great skating!";
   confetti = Array.from({ length: CALM ? 0 : 130 }, () => ({ x: Math.random(), y: rand(-1.2, 0), s: rand(.16, .34), w: rand(5, 10), r: rand(0, 6), c: ["#ef5350", "#ffca28", "#66bb6a", "#42a5f5", "#ab47bc", "#ec407a"][Math.random() * 6 | 0] }));
   show("win"); SFX.trophy();
 }
 function drawWin(t, dt) {
-  const [c, W, H] = fitCanvas($("winCv")), s = Math.min(H / 345, W / 340); c.save(); c.scale(s, s); const vw = W / s, vh = H / s, top = vh - 74, m = vw / 2;
+  const [c, W, H] = fitCanvas($("winCv")), s = Math.min(H / 345, W / 400); c.save(); c.scale(s, s); const vw = W / s, vh = H / s, top = vh - 74, m = vw / 2;
   drawWall(c, 0, vw, top, top); drawIce(c, 0, vw, top, 74);
   c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(0, 0, vw, top - 26);
-  [[0, 0, 74, "#ffca28"], [1, -104, 46, "#cfd8dc"], [2, 104, 28, "#d7965b"]].forEach(([i, x, h, col]) => {
-    const p = order[i], base = vh - 18; if (!p) return; c.fillStyle = col; rr(c, m + x - 50, base - h, 100, h, 5); c.fill(); c.fillStyle = "rgba(0,0,0,.62)"; c.font = "900 23px Trebuchet MS, Arial, sans-serif"; c.textAlign = "center"; c.fillText(["1st", "2nd", "3rd"][i], m + x, base - 7);
+  [[0, -46, 78, "#ffca28"], [1, -140, 56, "#cfd8dc"], [2, 48, 40, "#d7965b"], [3, 142, 26, "#90caf9"]].forEach(([i, x, h, col]) => {
+    const p = order[i], base = vh - 18; if (!p) return; c.fillStyle = col; rr(c, m + x - 45, base - h, 90, h, 5); c.fill(); c.fillStyle = "rgba(0,0,0,.62)"; c.font = "900 23px Trebuchet MS, Arial, sans-serif"; c.textAlign = "center"; c.fillText(["1st", "2nd", "3rd", "4th"][i], m + x, base - 7);
     c.save(); c.translate(m + x, base - h - (i || CALM ? 0 : Math.abs(Math.sin(t * 5)) * 7)); drawSkater(c, p.who, { stand: true, cheer: !i, t }); if (!i) { c.translate(0, (OUTFIT[p.who].hat === "none" ? -84 : -96) * LOOK[p.who].size); drawTrophy(c); } c.restore();
   });
   c.restore();
