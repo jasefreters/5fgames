@@ -12,4 +12,4 @@ Games designed by a Year 5 class, each one HTML file, listed on the menu in `ind
 
 ## Before publishing
 
-`node --test tests/*.test.js` opens the menu and every game on it. Add `OFFLINE=1` in front to see which games stop working when other websites are blocked.
+`node --test tests/*.test.js` opens the menu and every game on it. Run it with `OFFLINE=1` in front too: every game must open with other websites blocked, as on a school network.
