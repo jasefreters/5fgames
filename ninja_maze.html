@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ninja Maze</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #0b0f2a; }
+  body { font-family: "Trebuchet MS", "Helvetica Neue", Arial, sans-serif; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #hud > * { background: rgba(8,10,36,.75); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 16px; }
+  #hud button { pointer-events: auto; min-width: 44px; min-height: 44px; }
+  #hud > * { white-space: nowrap; }
+  @media (max-width: 480px) { #hud { gap: 5px; } #hud > * { font-size: 14px; padding: 8px 9px; } }
+  #time { font-variant-numeric: tabular-nums; }
+  #gap { flex: 1; background: none; }
+  #goal { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: 12px; background: #ffd23f; color: #14143a; font-weight: 700; padding: 7px 13px; border-radius: 12px; pointer-events: none; max-width: 56vw; }
+  #water { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 98px); left: 12px; width: 168px; background: rgba(8,10,36,.75); border-radius: 12px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #water div { flex: 1; height: 14px; border-radius: 9px; background: rgba(255,255,255,.25); overflow: hidden; }
+  #level { display: block; height: 100%; background: #4cc9f0; border-radius: 9px; } #level.low { background: #ff4d4d; }
+  #dress { position: fixed; left: 0; right: 0; bottom: 0; max-height: 56%; overflow: auto; touch-action: pan-y; background: rgba(8,10,36,.86); padding: 12px 16px max(16px, env(safe-area-inset-bottom)); text-align: center; }
+  #choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 16px; margin-bottom: 12px; }
+  .pick b { display: block; font-size: 15px; margin-bottom: 4px; } .pick div { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; }
+  .chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 8px 12px; min-height: 42px; font-size: 15px; } .chip[aria-pressed=true] { background: #ffd23f; color: #14143a; font-weight: 700; }
+  #toast { position: fixed; top: 27%; left: 50%; transform: translateX(-50%); background: rgba(8,10,36,.88); border: 2px solid #ffd23f; padding: 12px 20px; border-radius: 16px; font-weight: 700; font-size: 20px; text-align: center; width: max-content; max-width: 86vw; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  #toast.on { opacity: 1; }
+  #map { position: fixed; inset: auto; height: auto; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(34vw, 190px); border-radius: 12px; border: 3px solid #ffd23f; background: #14143a; pointer-events: none; }
+  #stick { position: fixed; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: 138px; height: 138px; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.5); touch-action: none; }
+  #nub { position: absolute; left: 39px; top: 39px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,210,63,.85); pointer-events: none; }
+  #jump { position: fixed; right: 20px; bottom: max(28px, env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5); font-weight: 700; font-size: 21px; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #jump.on { background: rgba(255,210,63,.6); }
+  .screen { position: fixed; inset: 0; background: rgba(8,10,36,.72); overflow: auto; touch-action: pan-y; padding: 16px; display: flex; }
+  .card { margin: auto; width: 100%; max-width: 620px; text-align: center; }
+  h1 { font-size: clamp(38px, 9vw, 66px); line-height: 1; color: #ffd23f; }
+  h2 { font-size: 34px; color: #ffd23f; }
+  .card p { margin: 12px 0; font-size: 17px; line-height: 1.4; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+  .course { flex: 1 1 160px; background: #1f8a4c; border-radius: 16px; padding: 14px 10px; font-weight: 700; font-size: 19px; }
+  .course:nth-child(2) { background: #1d5fd1; } .course:nth-child(3) { background: #c62828; }
+  .course small { display: block; font-weight: 400; font-size: 14px; margin-top: 5px; }
+  .swatch { width: 40px; height: 40px; border-radius: 50%; border: 4px solid transparent; }
+  .swatch[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 3px #ffd23f; }
+  .big { background: #ffd23f; color: #14143a; border-radius: 99px; padding: 14px 26px; font-weight: 700; font-size: 18px; }
+  .plain { background: rgba(255,255,255,.18); border-radius: 99px; padding: 14px 22px; font-weight: 700; }
+  .stars { font-size: 52px; letter-spacing: 6px; }
+  .back-link { color: #fff; font-size: 15px; display: inline-block; padding: 10px; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Ninja Maze game"></canvas>
+<div id="hud" hidden>
+  <div id="time"></div><div id="splashes"></div><div id="gap"></div>
+  <button id="mapBtn">🗺️ Map on</button><button id="mute" aria-label="Sound on or off">🔊</button><button id="quit">Menu</button>
+</div>
+<div id="goal" hidden></div>
+<div id="water" hidden><span id="cup">💧</span><div><i id="level"></i></div></div>
+<canvas id="map" width="380" height="380" aria-label="Map of the maze" hidden></canvas>
+<div id="toast" role="status"></div>
+<div id="stick" hidden><div id="nub"></div></div>
+<div id="jump" hidden>JUMP</div>
+
+<div id="menu" class="screen"><div class="card">
+  <h1>🥷 Ninja Maze</h1>
+  <p>Do the ninja course through the maze and hit the buzzer in the middle. Watch out for dead ends! Then get back out, on the long monkey bars or back through the course.</p>
+  <div class="row"><button class="plain" id="dressBtn">👕 Change your ninja</button></div>
+  <div class="row" id="courses"></div>
+  <p><b>Keyboard:</b> arrow keys to move, space to jump.<br><b>iPad:</b> use the stick and the JUMP button.<br><b>Monkey bars:</b> once you've hit the buzzer, run up the ramp and jump to grab them. Jump again to let go.</p>
+  <a class="back-link" href="index.html">← All games</a>
+</div></div>
+<div id="dress" hidden><div id="choices"></div><button class="big" id="dressed">Done</button></div>
+<div id="done" class="screen" hidden><div class="card">
+  <h2>You got out!</h2><div class="stars" id="stars"></div><p id="doneText"></p>
+  <div class="row"><button class="big" id="again">Go again</button><button class="plain" id="toMenu">Menu</button></div>
+</div></div>
+<script src="vendor/three-r128.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- The three modes ----------
+   cells: how big the maze is. loops: extra ways through. busy: how much of the maze has obstacles.
+   ease: bigger is easier (wider steps, slower movers). gaps: missing pieces in the monkey bars.
+   thirst: seconds until a full water meter is empty. */
+const MODES = {
+  baby:  { name: "👶 Baby mode",  about: "Easy steps, green arrows and a map", cells: 7,  seed: 88, loops: 2, busy: .35, ease: 1.45, gaps: 0, thirst: 80, grip: 9, arrows: 5, map: true, kinds: ["stones", "beam", "bag"] },
+  kid:   { name: "🧒 Kid mode",   about: "Arrows when you go the right way, and a map to get out", cells: 9,  seed: 192, loops: 2, busy: .5, ease: 1.1, gaps: 1, thirst: 50, grip: 1.7, arrows: 1, map: true, kinds: ["stones", "beam", "tramp", "gap", "bag", "slider", "sink"] },
+  adult: { name: "🧑 Adult mode", about: "Bigger maze, no map and no arrows", cells: 11, seed: 317, loops: 2, busy: .75, ease: .9, gaps: 2, thirst: 40, grip: 1.6, arrows: 0, map: false, kinds: ["sink", "gap", "log", "bag", "tramp", "beam", "slider", "stones"] },
+};
+const T = 3, WALL = 1.1, HANG = 2.4, RAMP0 = 1.9, RAMP1 = 4.4, RAMPH = 1.5, SPEED = 6.5, JUMP = 7.5, GRAV = 20, LONG = ["stones", "sink", "log", "tramp", "slider"];
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function build(m) {
+  let q = m.seed * 7919 + m.cells;
+  const rnd = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const n = m.cells, size = 2 * n + 1, rows = size + 2, grid = Array.from({ length: rows }, () => Array(size).fill(0));   // 0 wall, 1 floor, 2 obstacle
+  const inRoom = (c, r) => Math.abs(c - n) <= 2 && Math.abs(r - n) <= 2;
+  const mid0 = c => (c - n) * T;
+  const L = { m, n, size, rows, grid, obs: [], at: {} };
+  const cell = (c, r) => c > 0 && r > 0 && c < size && r < size && !inRoom(c, r);
+  // Carve the maze around the outside of the middle room
+  const stack = [[n, size - 2]]; grid[size - 2][n] = 1;
+  while (stack.length) {
+    const [c, r] = stack[stack.length - 1], next = mix(DIRS.slice()).find(([a, b]) => cell(c + 2 * a, r + 2 * b) && !grid[r + 2 * b][c + 2 * a]);
+    if (!next) { stack.pop(); continue; }
+    grid[r + next[1]][c + next[0]] = 1; grid[r + 2 * next[1]][c + 2 * next[0]] = 1; stack.push([c + 2 * next[0], r + 2 * next[1]]);
+  }
+  const links = [];
+  for (let r = 1; r < size - 1; r++) for (let c = 1; c < size - 1; c++) if ((r + c) % 2 && !grid[r][c]) { const [a, b] = c % 2 ? [0, 1] : [1, 0]; if (cell(c + a, r + b) && cell(c - a, r - b)) links.push([c, r]); }
+  for (const [c, r] of mix(links).slice(0, m.loops)) grid[r][c] = 1;
+  for (let r = n - 2; r <= n + 2; r++) for (let c = n - 2; c <= n + 2; c++) grid[r][c] = 1;
+  grid[n - 3][n] = 1; grid[size - 1][n] = 1;                                    // the way into the middle is on the far side
+  for (let r = size; r < rows; r++) for (let c = n - 1; c <= n + 1; c++) grid[r][c] = 1;
+  const open = (c, r) => r >= 0 && r < rows && c >= 0 && c < size ? grid[r][c] : 0;
+  const ways = (c, r) => DIRS.filter(([a, b]) => open(c + a, r + b)).length;
+  L.dead = {}; for (let r = 1; r < size; r += 2) for (let c = 1; c < size; c += 2) if (cell(c, r) && ways(c, r) === 1) L.dead[c + "," + r] = 1;
+  // Put the obstacles in straight bits of the maze
+  const spots = [];
+  for (let r = 1; r < size - 1; r++) for (let c = 1; c < size - 1; c++) {
+    if (inRoom(c, r) || !grid[r][c] || Math.abs(c - n) + Math.abs(r - (n - 3)) < 1) continue;
+    const across = open(c - 1, r) && open(c + 1, r), up = open(c, r - 1) && open(c, r + 1);
+    if (across === up || (across && up) || ways(c, r) !== 2) continue;
+    spots.push({ c, r, ax: across ? 1 : 0, long: c % 2 && r % 2 });
+  }
+  const longK = m.kinds.filter(k => LONG.includes(k)), shortK = m.kinds.filter(k => !LONG.includes(k)); let li = 0, si = 0;
+  const free = (c, r) => open(c, r) === 1 && !inRoom(c, r);
+  for (const sp of mix(spots).sort((a, b) => b.long - a.long)) {
+    const { c, r, ax } = sp, dx = ax, dz = 1 - ax;
+    if (rnd() > m.busy) continue;
+    const reach = sp.long ? 1 : 0, tiles = []; for (let i = -reach; i <= reach; i++) tiles.push([c + dx * i, r + dz * i]);
+    const ends = [-reach - 1, reach + 1].map(i => [c + dx * i, r + dz * i]);
+    if (!tiles.every(t => free(...t)) || !ends.every(t => open(...t) === 1)) continue;
+    if (!sp.long && c % 2 && r % 2) continue;
+    if (c === n && r > n && !sp.long && !sp.ax) continue;                        // keep the space under the bars clear
+    const kind = sp.long ? longK[li++ % longK.length] : shortK[si++ % shortK.length], id = L.obs.length;
+    const o = { kind, id, dx, dz, x: (c - n) * T, z: (r - n) * T, phase: rnd() * 6, tops: tops(kind, m.ease) };
+    L.obs.push(o); for (const t of tiles) { grid[t[1]][t[0]] = 2; L.at[t] = o; }
+  }
+  // The long monkey bars run from the middle, over the walls, all the way out
+  L.b0 = 5.5; L.b1 = (n + 1) * T; const len = L.b1 - L.b0, G = 1.8; L.bars = []; let z = L.b0;
+  for (let i = 1; i <= m.gaps; i++) { const e = L.b0 + len * i / (m.gaps + 1); L.bars.push([z, e - G / 2]); z = e + G / 2; }
+  L.bars.push([z, L.b1]);
+  // Water bottles people have dropped, on the stops between obstacles
+  L.bottles = []; for (let r = 1; r < size; r += 2) for (let c = 1; c < size; c += 2) if (free(c, r) && rnd() < .5) L.bottles.push({ c, r, x: mid0(c) + (rnd() - .5) * 1.1, z: mid0(r) + (rnd() - .5) * 1.1, turn: rnd() * 6 });
+  L.toMiddle = field(L, n, n); L.toExit = field(L, n, size);
+  return L;
+}
+// The things you can stand on: a = along the path, b = across it, ha and hb = half sizes, y = height
+function tops(kind, e) {
+  const w = v => Math.min(1.45, v * e);
+  if (kind === "stones") return [-3.3, -1.1, 1.1, 3.3].map((a, i) => ({ a, b: i % 2 ? .45 : -.45, ha: Math.min(.9, .62 * e), hb: w(.62), y: 0 }));
+  if (kind === "sink") return [-3.2, -1.05, 1.05, 3.2].map(a => ({ a, b: 0, ha: .65, hb: w(.75), y: 0 }));
+  if (kind === "slider") return [{ a: 0, b: 0, ha: 1, hb: w(.95), y: 0 }];
+  if (kind === "log") return [{ a: 0, b: 0, ha: 4.4, hb: w(.5), y: .05 }];
+  if (kind === "beam") return [{ a: 0, b: 0, ha: 1.5, hb: w(.32), y: 0 }];
+  if (kind === "tramp") return [{ a: 0, b: 0, ha: 4.5, hb: 1.5, y: 0 }, { a: -2.7, b: 0, ha: .95, hb: 1.1, y: .22, boing: 1 }, { a: 2.7, b: 0, ha: .95, hb: 1.1, y: .22, boing: 1 }, { a: 0, b: 0, ha: 1.1, hb: 1.6, y: 2.1, block: 1 }];
+  if (kind === "bag") return [{ a: 0, b: 0, ha: 1.5, hb: 1.5, y: 0 }];
+  return [];                                                                    // "gap" has nothing to stand on
+}
+function field(L, c0, r0) {
+  const d = L.grid.map(r => r.map(() => 1e9)), list = [[c0, r0]]; d[r0][c0] = 0;
+  for (const [c, r] of list) for (const [a, b] of DIRS) if (tile(L, c + a, r + b) && d[r + b][c + a] === 1e9) { d[r + b][c + a] = d[r][c] + 1; list.push([c + a, r + b]); }
+  return d;
+}
+function tile(L, c, r) { return r >= 0 && r < L.rows && c >= 0 && c < L.size ? L.grid[r][c] : 0; }
+const col = v => Math.round(v / T) + L.n, row = col, mid = c => (c - L.n) * T;
+
+/* ---------- The game rules ----------
+   Everything that changes lives in S. Moving obstacles are worked out from S.t. */
+let L, S, modeKey = "kid", playing = false, paused = false, mapOn = true;
+const keys = { x: 0, z: 0, jump: false };
+const START = () => ({ t: 0, x: 0, z: (L.n + 1) * T + 1.5, y: 0, vx: 0, vz: 0, vy: 0, on: true, mode: "run", over: false, safe: [L.n, L.size], sunk: {},
+  coyote: 0, buffer: 0, nograb: 0, was: false, knock: 0, wet: 0, splashes: 0, grip: 1, water: 1, faint: 0, taken: {}, barTime: 0, runBack: 0, out: false, won: false, started: false, clock: 0, middle: 0, seg: 0, face: Math.PI, anim: 0 });
+
+const slideA = (o, t) => 3.05 * Math.sin(t * 1.15 / L.m.ease + o.phase);
+const bagB = (o, t) => 1.35 * Math.sin(t * 2 / L.m.ease + o.phase);
+const logPush = (o, t) => 1.3 / L.m.ease * Math.sin(t * .9 + o.phase);
+const sinkY = (key, s) => { const a = s.sunk[key] === undefined ? 9 : s.t - s.sunk[key], h = .6 * L.m.ease; return a < h ? 0 : a < h + .6 ? -(a - h) * 4 : a < 2.2 ? -2.4 : Math.min(0, -2.4 + (a - 2.2) * 4); };
+
+function ground(s, x, z) {                                                      // the highest thing under your feet
+  let best = null;
+  for (const [a, b] of [[0, 0], [.2, .2], [-.2, .2], [.2, -.2], [-.2, -.2]]) if (tile(L, col(x + a), row(z + b)) === 1) { best = { y: 0, floor: true }; break; }
+  const o = L.at[[col(x), row(z)]];
+  if (o) {
+    const a = (x - o.x) * o.dx + (z - o.z) * o.dz, b = (x - o.x) * o.dz + (z - o.z) * o.dx;
+    o.tops.forEach((p, i) => {
+      const pa = o.kind === "slider" ? slideA(o, s.t) : p.a, y = p.y + (o.kind === "sink" ? sinkY(o.id + ":" + i, s) : 0);
+      if (Math.abs(a - pa) < p.ha + .2 && Math.abs(b - p.b) < p.hb + .2 && y <= s.y + .3 && (!best || y > best.y)) best = { y, o, p, i };
+    });
+  }
+  if (Math.abs(x) < 1.2 && z > RAMP0 && z < RAMP1 + .15) { const y = rampY(z); if (y <= s.y + .3 && (!best || y > best.y)) best = { y, ramp: true }; }
+  return best;
+}
+const rampY = z => RAMPH * Math.pow(Math.max(0, Math.min(1, (z - RAMP0) / (RAMP1 - RAMP0))), 1.6);
+function solid(s, x, z) {
+  if (Math.abs(x) < 1.3 && z > RAMP0 && z < RAMP1 + .3 && rampY(z) > s.y + .3) return true;
+  for (const [a, b] of [[.38, .38], [-.38, .38], [.38, -.38], [-.38, -.38]]) if (!tile(L, col(x + a), row(z + b))) return true;
+  const o = L.at[[col(x), row(z)]];
+  return !!o && o.kind === "tramp" && s.y < 1.85 && Math.abs((x - o.x) * o.dx + (z - o.z) * o.dz) < 1.4;
+}
+function nearestFloor(x, z) {
+  let best = null, bd = 1e9;
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.size; c++) if (L.grid[r][c] === 1) { const d = Math.hypot(mid(c) - x, mid(r) - z); if (d < bd) { bd = d; best = [c, r]; } }
+  return best;
+}
+
+function step(s, k, dt, fx) {
+  s.t += dt;
+  if (s.won) return;
+  if (k.x || k.z || k.jump) s.started = true;
+  if (s.started) s.clock += dt;
+  if (s.wet > 0) {
+    s.wet -= dt; s.was = k.jump;
+    if (s.wet <= 0) Object.assign(s, { x: mid(s.safe[0]), z: mid(s.safe[1]), y: 0, vx: 0, vy: 0, vz: 0, mode: "run", on: true, over: false, wet: 0, knock: 0, buffer: 0, grip: 1, sunk: {} });
+    return;
+  }
+  // Water meter: run out and you have to sit down for a rest
+  if (s.started) s.water = Math.max(0, s.water - dt / L.m.thirst);
+  if (s.faint > 0) { s.faint -= dt; s.was = k.jump; s.vx = s.vz = 0; if (s.faint <= 0) s.water = .5; return; }
+  if (s.water <= 0 && s.on && s.mode === "run") { s.faint = 3; fx && fx("faint"); return; }
+  if (s.mode === "run") L.bottles.forEach((b, i) => {
+    if (s.y < .8 && Math.hypot(s.x - b.x, s.z - b.z) < .95 && !(s.t - s.taken[i] < 25) && s.water < .95) { s.taken[i] = s.t; s.water = Math.min(1, s.water + .5); fx && fx("drink"); }
+  });
+  s.buffer = k.jump && !s.was ? .14 : Math.max(0, s.buffer - dt); s.was = k.jump;
+  s.nograb = Math.max(0, s.nograb - dt); s.knock = Math.max(0, s.knock - dt);
+  if (k.x || k.z) s.face = Math.atan2(k.x, k.z);
+  s.anim += Math.hypot(s.vx, s.vz) * dt;
+
+  if (s.mode === "bars") {
+    const seg = L.bars[s.seg];
+    s.vz = k.z * 3.3; s.z = Math.max(seg[0], Math.min(seg[1], s.z + s.vz * dt)); s.vx = s.vy = 0; s.barTime += dt;
+    s.grip -= dt / ((L.b1 - L.b0) / 3.3 * L.m.grip);
+    if (s.z >= L.b1 - .05) { s.mode = "run"; s.over = true; s.nograb = 1; s.vz = 0; }
+    else if (s.buffer > 0) {
+      s.buffer = 0; s.mode = "run"; s.over = true;
+      if (Math.abs(k.z) > .4) { s.vy = 3; s.vz = Math.sign(k.z) * 6; s.nograb = .15; s.grip -= .12; } else { s.vz = 0; s.nograb = .8; }
+      fx && fx("jump");
+    } else if (s.grip <= 0) { s.mode = "run"; s.over = true; s.vz = 0; s.nograb = .8; fx && fx("tired"); }
+    if (s.mode === "run") s.safe = nearestFloor(s.x, s.z);
+    return;
+  }
+
+  const boxed = !tile(L, col(s.x), row(s.z));
+  if (s.over && (boxed || s.y > WALL)) {                                        // letting go of the bars above a wall: slide off to the closest path
+    s.vy -= GRAV * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.on = false;
+    if (boxed && s.y <= WALL) {
+      s.y = WALL; s.vy = 0; s.vz = 0; s.safe = nearestFloor(s.x, s.z);
+      const tx = mid(s.safe[0]) - s.x, tz = mid(s.safe[1]) - s.z, d = Math.hypot(tx, tz) || 1; s.x += tx / d * 6 * dt; s.z += tz / d * 6 * dt;
+    }
+  } else {
+    s.over = false;
+    if (s.knock <= 0) {
+      const rate = (s.on ? 45 : 28) * dt, wx = k.x * SPEED - s.vx, wz = k.z * SPEED - s.vz, d = Math.hypot(wx, wz), f = d > rate ? rate / d : 1;
+      s.vx += wx * f; s.vz += wz * f;
+    }
+    s.coyote = s.on ? .1 : Math.max(0, s.coyote - dt);
+    if (s.buffer > 0 && s.coyote > 0) { s.vy = JUMP; s.buffer = s.coyote = 0; s.on = false; fx && fx("jump"); }
+    let mx = s.vx * dt, mz = s.vz * dt;
+    if (s.on) { const h = ground(s, s.x, s.z), o = h && h.o; if (o && o.kind === "slider") { const d = slideA(o, s.t) - slideA(o, s.t - dt); mx += d * o.dx; mz += d * o.dz; } if (o && o.kind === "log") { const d = logPush(o, s.t) * dt; mx += d * o.dz; mz += d * o.dx; } }
+    if (solid(s, s.x, s.z)) { const c = mid(col(s.x)) - s.x, r = mid(row(s.z)) - s.z, d = Math.hypot(c, r) || 1; s.x += c / d * 3 * dt; s.z += r / d * 3 * dt; mx = mz = 0; }
+    if (!solid(s, s.x + mx, s.z)) s.x += mx; else s.vx = 0;
+    if (!solid(s, s.x, s.z + mz)) s.z += mz; else s.vz = 0;
+    const h = ground(s, s.x, s.z), wasOn = s.on; s.vy -= GRAV * dt; s.y += s.vy * dt; s.on = false;
+    if (h && s.vy <= 0 && (s.y <= h.y || (wasOn && s.y - h.y < .12))) {
+      s.y = h.y; s.vy = 0;
+      if (h.p && h.p.boing) { s.vy = 10.6; fx && fx("boing"); }
+      else {
+        s.on = true; s.grip = Math.min(1, s.grip + dt * .8);
+        if (h.o && h.o.kind === "sink") { const key = h.o.id + ":" + h.i; if (s.sunk[key] === undefined || s.t - s.sunk[key] > 2.8) s.sunk[key] = s.t; }
+        if (h.floor && tile(L, col(s.x), row(s.z)) === 1) s.safe = [col(s.x), row(s.z)];
+      }
+    }
+    const o = L.at[[col(s.x), row(s.z)]];
+    if (o && o.kind === "bag" && s.y < 1.5 && s.knock <= 0) {
+      const a = (s.x - o.x) * o.dx + (s.z - o.z) * o.dz, b = (s.x - o.x) * o.dz + (s.z - o.z) * o.dx;
+      if (Math.abs(a) < .7 && Math.abs(b - bagB(o, s.t)) < .8) { const p = Math.sign(a || 1) * 8; s.vx = p * o.dx; s.vz = p * o.dz; s.vy = 3; s.on = false; s.knock = .3; fx && fx("thud"); }
+    }
+    if (s.y < -1.1) { s.wet = .9; s.splashes++; s.on = false; fx && fx("splash"); return; }
+  }
+  // Monkey bars: run up the ramp and jump to get your hands on them, but only once the buzzer has been pressed
+  if (!s.on && !s.nograb && Math.abs(s.x) < .95 && s.y > .9) {
+    const i = L.bars.findIndex(b => s.z > b[0] - .4 && s.z < b[1] + .1);
+    if (i >= 0 && !s.out) fx && fx("nobars");
+    else if (i >= 0 && Math.abs(s.y - HANG) < .6) { Object.assign(s, { mode: "bars", seg: i, x: 0, y: HANG, vx: 0, vy: 0, vz: 0, over: false, buffer: 0 }); fx && fx("grab"); }
+  }
+  if (s.out && s.mode === "run") s.runBack += dt;
+  if (!s.out && Math.hypot(s.x, s.z) < 1.7) { s.out = true; s.middle = s.clock; fx && fx("buzzer"); }
+  if (s.out && s.on && s.z > (L.n + .5) * T + .3) { s.won = true; fx && fx("win"); }
+}
+
+/* ---------- Sound ---------- */
+let audio, muted = false;
+function tone(f, to, len, type = "square", vol = .06, wait = 0) {
+  if (muted || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + wait;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+}
+function wakeAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { /* no sound here, the game still works */ } }
+function wantMap() { return S && S.out && !S.won && L.m.map && mapOn; }
+let bits = [], toastTimer, lastToast = "";
+function toast(t, ms = 2200) { if (lastToast === t && $("toast").classList.contains("on")) return; lastToast = t; $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), ms); }
+function fx(what) {
+  if (what === "jump") tone(300, 560, .12);
+  if (what === "grab") tone(520, 660, .08, "triangle", .12);
+  if (what === "boing") tone(160, 700, .3, "sine", .16);
+  if (what === "thud") tone(150, 50, .18, "sawtooth", .1);
+  if (what === "tired") { tone(300, 120, .3); toast("Your arms got tired! Finish on the ninja course."); }
+  if (what === "drink") { tone(500, 900, .1, "sine", .12); tone(600, 1100, .1, "sine", .12, .12); toast(snowy ? "☕ Nice hot water for the snow!" : "🧊 Nice cold water for the sun!", 1300); }
+  if (what === "faint") { tone(300, 90, .5); toast("Too thirsty! Have a rest, then find a water bottle.", 2900); }
+  if (what === "nobars") toast("No monkey bars on the way in!");
+  if (what === "splash") { tone(420, 70, .4, "sine", .18); burst(S.x, -1, S.z, 24, [0x8fdcff, 0xffffff, 0x4cb8f5]); }
+  if (what === "buzzer") { [523, 659, 784].forEach((f, i) => tone(f, f, .2, "square", .07, i * .11)); burst(0, 1.5, 0, 60, [0xffd23f, 0xe5383b, 0x4cc9f0, 0x80ed99]); toast("BUZZER! You made it to the middle. Now get out: run up the ramp and jump to the monkey bars, or go back through the ninja course!", 5500); hudState(); }
+  if (what === "win") { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .25, "square", .07, i * .13)); burst(S.x, 1, S.z, 90, [0xffd23f, 0xe5383b, 0x4cc9f0, 0xffffff, 0x80ed99]); hudState(); setTimeout(finish, 1500); }
+}
+
+/* ---------- 3D drawing ---------- */
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true }); } catch (e) { document.querySelector("#menu p").textContent = "Sorry, this device can't show 3D games."; }
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x101440);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 200), look = new THREE.Vector3();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5560a8, .68)); const sun = new THREE.DirectionalLight(0xffffff, .42); sun.position.set(-6, 14, 8); scene.add(sun);
+const paint = {}, mat = (c, o) => o ? new THREE.MeshLambertMaterial(Object.assign({ color: c }, o)) : paint[c] = paint[c] || new THREE.MeshLambertMaterial({ color: c });
+const CUBE = new THREE.BoxGeometry(1, 1, 1), ROUND = new THREE.CylinderGeometry(1, 1, 1, 18), BALL = new THREE.SphereGeometry(1, 16, 12);
+function put(to, geo, m, x, y, z, sx, sy, sz) { const o = new THREE.Mesh(geo, typeof m === "number" ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); to.add(o); return o; }
+const arrowShape = new THREE.Shape(); [[0, 1], [.8, 0], [.3, 0], [.3, -.9], [-.3, -.9], [-.3, 0], [-.8, 0]].forEach((p, i) => i ? arrowShape.lineTo(...p) : arrowShape.moveTo(...p));
+const ARROW = new THREE.ShapeGeometry(arrowShape); ARROW.rotateX(-Math.PI / 2);   // flat on the floor, pointing to -z
+const arrows = Array.from({ length: 5 }, () => { const a = put(scene, ARROW, new THREE.MeshBasicMaterial({ color: 0x3dff7c }), 0, 0, 0, 1, 1, 1); a.visible = false; return a; });
+const glow = put(scene, CUBE, new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: .5 }), 0, 0, 0, 2.7, .02, 2.7); glow.visible = false;
+
+let snowy = false;
+const flakes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffffff, size: .22 })), FL = new Float32Array(900).map(() => Math.random()); scene.add(flakes); flakes.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(900), 3)); flakes.frustumCulled = false;
+function snow(t) { flakes.visible = snowy; if (!snowy) return; const p = flakes.geometry.attributes.position; for (let i = 0; i < 300; i++) p.setXYZ(i, look.x + ((FL[i * 3] * 34 - look.x + Math.sin(t + i) * .4) % 34 + 34) % 34 - 17, ((FL[i * 3 + 1] * 14 - t * 2.2) % 14 + 14) % 14, look.z + ((FL[i * 3 + 2] * 34 - look.z) % 34 + 34) % 34 - 19); p.needsUpdate = true; }
+let world, movers = [], barMat, gate, buzzer;
+function label(text, bg, fg, w) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 128; const g = c.getContext("2d"); g.fillStyle = bg; g.fillRect(0, 0, 512, 128); g.fillStyle = fg; g.font = "bold 66px Trebuchet MS, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 256, 68, 490);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); m.rotation.x = -Math.PI / 2; return m;
+}
+function makeWorld() {
+  if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && ![CUBE, ROUND, BALL].includes(o.geometry)) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); }
+  world = new THREE.Group(); movers = []; scene.add(world);
+  const span = L.rows * T, sea = snowy ? 0x7cc4e8 : 0x1fa3e0; scene.background.set(sea); sun.color.set(snowy ? 0xcfe2ff : 0xffe2a8);
+  put(world, CUBE, sea, 0, -1.7, 0, span + 80, 1, span + 80);
+  const walls = [], floors = [];
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.size; c++) { if (L.grid[r][c] === 1) floors.push([c, r]); else if (!L.grid[r][c] && r < L.size) walls.push([c, r]); }
+  const many = (list, m, y, h, w, tint) => { const im = new THREE.InstancedMesh(CUBE, m, list.length), M = new THREE.Matrix4(), C = new THREE.Color(); list.forEach(([c, r], i) => { M.makeScale(w, h, w).setPosition(mid(c), y, mid(r)); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, C.set(tint(c, r))); }); im.frustumCulled = false; world.add(im); };
+  many(walls, mat(snowy ? 0x3c62b8 : 0xc4572a), -.2, 2.4, T); many(walls, mat(snowy ? 0xffffff : 0xff9a4d), WALL - .05, .12, T - .12);
+  const room = (c, r) => Math.abs(c - L.n) <= 2 && Math.abs(r - L.n) <= 2;
+  many(floors, mat(0xffffff, {}), -.5, 1, T, (c, r) => room(c, r) ? ((c + r) % 2 ? 0xffe28a : 0xffd45c) : r >= L.size ? ((c + r) % 2 ? 0xa8f0c0 : 0x8be3a9) : (c + r) % 2 ? (snowy ? 0xe4eefb : 0xfbeccb) : (snowy ? 0xd2e2f6 : 0xf3dfb2));
+  for (const o of L.obs) {
+    const g = new THREE.Group(); g.position.set(o.x, 0, o.z); if (o.dz) g.rotation.y = -Math.PI / 2; world.add(g);    // inside the group, x runs along the path
+    const flip = o.dz ? -1 : 1;                                                 // turning the group swaps which side is which
+    if (o.kind === "bag") {
+      put(g, CUBE, 0xd9d1ec, 0, -.5, 0, T, 1, T);
+      const bag = new THREE.Group(); g.add(bag); put(bag, ROUND, 0x8b2fc9, 0, .95, 0, .5, 1.5, .5); put(bag, ROUND, 0xffd23f, 0, 1, 0, .52, .25, .52); put(bag, CUBE, 0xcccccc, 0, 2.6, 0, .07, 1.9, .07);
+      put(g, CUBE, 0x8d99c9, 0, 3.5, 0, .16, .16, T + .6); movers.push(s => { bag.position.z = bagB(o, s.t) * flip; }); continue;
+    }
+    o.tops.forEach((p, i) => {
+      if (o.kind === "log") { const m = put(g, ROUND, 0xb5793c, 0, p.y - p.hb, 0, p.hb, p.ha * 2, p.hb); m.rotation.z = Math.PI / 2; for (const a of [0, 1, 2]) { const st = put(g, CUBE, 0x7a4a1f, 0, 0, 0, p.ha * 2, .05, .12); movers.push(s => { const q = -1.5 * Math.cos(s.t * .9 + o.phase) + a * 2.09; st.position.set(0, p.y - p.hb + Math.cos(q) * p.hb, Math.sin(q) * p.hb * flip); st.rotation.x = q * flip; }); } return; }
+      if (p.boing) { put(g, CUBE, 0x14143a, p.a, .1, 0, p.ha * 2, .2, p.hb * 2); put(g, CUBE, 0x4cc9f0, p.a, .2, 0, p.ha * 1.7, .06, p.hb * 1.7); return; }
+      if (p.block) { put(g, CUBE, 0xe5383b, 0, p.y / 2, 0, p.ha * 2, p.y, T); put(g, CUBE, 0xff8a8a, 0, p.y, 0, p.ha * 2 - .2, .04, T - .2); return; }
+      const colour = { stones: 0x2ec4b6, sink: 0xff9f1c, slider: 0xc77dff, beam: 0xe5383b, tramp: 0xd9d1ec }[o.kind];
+      const m = put(g, CUBE, colour, p.a, p.y - (o.kind === "tramp" ? .5 : .2), p.b * flip, p.ha * 2, o.kind === "tramp" ? 1 : .4, p.hb * 2);
+      if (o.kind === "slider") movers.push(s => { m.position.x = slideA(o, s.t); });
+      if (o.kind === "sink") movers.push(s => { const k = o.id + ":" + i, y = sinkY(k, s); m.position.y = y - .2; m.position.z = s.sunk[k] !== undefined && s.t - s.sunk[k] < .6 * L.m.ease ? Math.sin(s.t * 60) * .05 : 0; });
+    });
+  }
+  L.bottles.forEach((b, i) => {
+    const g = new THREE.Group(); g.position.set(b.x, .2, b.z); g.rotation.y = b.turn; world.add(g);
+    const lie = new THREE.Group(); lie.rotation.z = Math.PI / 2; g.add(lie); put(lie, ROUND, snowy ? 0xff5a36 : 0x2f9bff, 0, 0, 0, .22, .7, .22); put(lie, ROUND, 0xffffff, 0, .43, 0, .13, .16, .13); put(lie, ROUND, 0xffffff, 0, 0, 0, .23, .2, .23);
+    movers.push(s => { g.visible = !(s.t - s.taken[i] < 25); g.position.y = .3 + Math.sin(s.t * 3 + i) * .08; });
+  });
+  // The run-up to the monkey bars
+  const side = new THREE.Shape(); side.moveTo(RAMP0, 0); for (let i = 1; i <= 12; i++) { const z = RAMP0 + (RAMP1 - RAMP0) * i / 12; side.lineTo(z, rampY(z)); } side.lineTo(RAMP1, 0);
+  const ramp = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: 2.2, bevelEnabled: false }), mat(0x2f6fe0)); ramp.rotation.y = -Math.PI / 2; ramp.position.x = 1.1; world.add(ramp);
+  put(world, CUBE, 0xffffff, 0, RAMPH, RAMP1 - .1, 2.2, .05, .2);
+  // Buzzer in the middle
+  put(world, ROUND, 0xffffff, 0, .06, 0, 1.3, .12, 1.3); put(world, ROUND, 0x8d99c9, 0, .5, 0, .3, 1, .3); buzzer = put(world, BALL, mat(0xff3040, { emissive: 0x600000 }), 0, 1.05, 0, .55, .35, .55);
+  // Monkey bars: red until the buzzer is pressed, then yellow
+  barMat = mat(0xd23a3a, { transparent: true, opacity: .55 });
+  for (const [a, b] of L.bars) {
+    for (const x of [-.55, .55]) put(world, CUBE, barMat, x, HANG + 1.75, (a + b) / 2, .1, .1, b - a);
+    for (let z = a; z <= b + .01; z += .75) put(world, CUBE, barMat, 0, HANG + 1.75, z, 1.1, .12, .12);
+    for (const z of [a, b]) for (const x of [-.55, .55]) put(world, CUBE, 0x8d99c9, x, (HANG + 1.75) / 2, z, .1, HANG + 1.75, .1);
+  }
+  gate = label("🚫 WAY OUT ONLY", "#c62828", "#fff", 4); gate.position.set(-4.6, .03, 4.6); world.add(gate);
+  const open = label("RUN UP + JUMP →", "#1f8a4c", "#fff", 4); open.position.copy(gate.position); world.add(open); movers.push(s => { gate.visible = !s.out; open.visible = s.out; });
+  const st = label("START", "#1f8a4c", "#fff", 5), en = label("FINISH", "#ffd23f", "#14143a", 5); for (const q of [st, en]) { q.position.set(0, .03, (L.n + 2) * T + .3); world.add(q); } movers.push(s => { st.visible = !s.out; en.visible = s.out; });
+}
+
+const LOOKS = {
+  suit: { name: "Suit", list: [["Navy", 0x23264f], ["Black", 0x222222], ["Red", 0xc62828], ["Pink", 0xff7ac6], ["Purple", 0x7b3fd0], ["Green", 0x1f8a4c], ["White", 0xf4f4f4]] },
+  band: { name: "Headband and belt", list: [["Red", 0xe5383b], ["Pink", 0xff9ad5], ["Yellow", 0xffd23f], ["Teal", 0x2ec4b6], ["Blue", 0x4c8dff], ["Purple", 0xa66bff], ["White", 0xffffff]] },
+  skin: { name: "Skin", list: [["Skin 1", 0xffdfc4], ["Skin 2", 0xf0c08f], ["Skin 3", 0xc98f5e], ["Skin 4", 0x9a6237], ["Skin 5", 0x5f3a20]] },
+  hair: { name: "Hair", list: [["Black", 0x1b1512], ["Brown", 0x6b4023], ["Blonde", 0xf0cd6a], ["Red", 0xb8481f], ["Pink", 0xff6fc0], ["Blue", 0x3f8cff]] },
+  style: { name: "Hairstyle", list: ["Ninja hood", "Short", "Ponytail", "Pigtails", "Long"] },
+  extra: { name: "Extra", list: ["None", "Cat ears", "Bunny ears", "Crown", "Cape"] },
+};
+let outfit = { suit: 0, band: 0, skin: 1, hair: 1, style: 0, extra: 0 };
+try { const o = JSON.parse(localStorage.getItem("ninjaMazeLook")) || {}; for (const k in outfit) if (LOOKS[k].list[o[k]]) outfit[k] = o[k]; } catch (e) { /* use the first look */ }
+const suit = mat(0, {}), band = mat(0, {}), skin = mat(0, {}), hair = mat(0, {}), ninja = new THREE.Group(); scene.add(ninja);
+put(ninja, CUBE, suit, 0, .82, 0, .5, .55, .3); put(ninja, CUBE, band, 0, .6, 0, .53, .12, .33);
+const parts = LOOKS.style.list.map(() => { const g = new THREE.Group(); ninja.add(g); return g; }), extras = LOOKS.extra.list.map(() => { const g = new THREE.Group(); ninja.add(g); return g; });
+put(ninja, BALL, skin, 0, 1.35, 0, .31, .31, .31); for (const x of [-.11, .11]) put(ninja, CUBE, 0x111111, x, 1.37, .29, .06, .1, .04);
+put(parts[0], BALL, suit, 0, 1.38, -.05, .34, .34, .32); put(parts[0], CUBE, suit, 0, 1.2, .17, .42, .16, .26);
+for (const g of parts.slice(1)) put(g, BALL, hair, 0, 1.43, -.06, .34, .3, .33);
+put(parts[2], BALL, hair, 0, 1.42, -.42, .13, .13, .13); put(parts[2], CUBE, hair, 0, 1.15, -.48, .16, .5, .14);
+for (const x of [-.4, .4]) { put(parts[3], BALL, hair, x, 1.38, -.05, .14, .14, .14); put(parts[3], CUBE, hair, x * 1.08, 1.14, -.05, .13, .42, .13); }
+put(parts[4], CUBE, hair, 0, 1.1, -.24, .56, .7, .16);
+const CONE = new THREE.ConeGeometry(1, 1, 4);
+for (const x of [-.18, .18]) { put(extras[1], CONE, hair, x, 1.76, 0, .12, .26, .12); put(extras[2], BALL, 0xffffff, x * .7, 1.93, 0, .08, .3, .06); put(extras[2], BALL, 0xff9ac8, x * .7, 1.93, .04, .045, .22, .04); }
+put(extras[3], ROUND, 0xffc400, 0, 1.7, 0, .24, .13, .24); for (let i = 0; i < 6; i++) put(extras[3], CONE, 0xffc400, Math.sin(i * 1.047) * .2, 1.82, Math.cos(i * 1.047) * .2, .07, .16, .07);
+const cape = put(extras[4], CUBE, band, 0, .75, -.24, .62, .8, .04);
+put(ninja, ROUND, band, 0, 1.5, 0, .325, .1, .325); const tails = [-.08, .08].map(x => put(ninja, CUBE, band, x, 1.45, -.55, .1, .03, .45));
+const limb = (x, y, len, w, end) => { const p = new THREE.Group(); p.position.set(x, y, 0); put(p, CUBE, suit, 0, -len / 2, 0, w, len, w); if (end) put(p, BALL, skin, 0, -len, 0, .09, .09, .09); ninja.add(p); return p; };
+const legs = [limb(-.14, .56, .56, .19), limb(.14, .56, .56, .19)], arms = [limb(-.34, 1.06, .6, .15, 1), limb(.34, 1.06, .6, .15, 1)];
+function dress() {
+  for (const [k, m] of [["suit", suit], ["band", band], ["skin", skin], ["hair", hair]]) m.color.set(LOOKS[k].list[outfit[k]][1]);
+  parts.forEach((g, i) => { g.visible = i === outfit.style; }); extras.forEach((g, i) => { g.visible = i === outfit.extra; });
+}
+dress();
+const shadow = put(scene, ROUND, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3 }), 0, 0, 0, .42, .01, .42);
+const meter = document.createElement("canvas"); meter.width = 64; meter.height = 10; const meterTex = new THREE.CanvasTexture(meter), meterS = new THREE.Sprite(new THREE.SpriteMaterial({ map: meterTex, depthTest: false })); meterS.scale.set(1.6, .25, 1); scene.add(meterS);
+
+function burst(x, y, z, n, cols) { for (let i = 0; i < n; i++) { const m = put(scene, CUBE, cols[i % cols.length], x, y, z, .16, .16, .16); bits.push({ m, vx: (Math.random() - .5) * 8, vy: 4 + Math.random() * 7, vz: (Math.random() - .5) * 8, life: 1.5 }); } }
+function pose(s) {
+  ninja.visible = !s.wet; ninja.position.set(s.x, s.y, s.z); let d = s.face - ninja.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); ninja.rotation.y += d * .25;
+  const sw = Math.min(1, Math.hypot(s.vx, s.vz) / 3) * Math.sin(s.anim * 2.4), hang = s.mode === "bars";
+  legs[0].rotation.x = hang ? Math.sin(s.t * 5) * .3 : s.on ? sw * .9 : .6; legs[1].rotation.x = hang ? -Math.sin(s.t * 5) * .3 : s.on ? -sw * .9 : -.7;
+  arms[0].rotation.x = hang ? Math.PI + sw * .35 : s.won ? Math.PI : s.on ? -sw * .9 : -2.4; arms[1].rotation.x = hang ? Math.PI - sw * .35 : s.won ? Math.PI : s.on ? sw * .9 : -2.4;
+  for (const a of arms) a.scale.y = hang ? 1.35 : 1;
+  cape.rotation.x = .15 + Math.min(.6, Math.hypot(s.vx, s.vz) * .08); ninja.rotation.x = s.faint > 0 ? -1.2 : 0;
+  tails.forEach((t, i) => { t.rotation.y = Math.sin(s.t * 9 + i * 2) * .3; });
+  const h = !s.wet && ground(s, s.x, s.z); shadow.visible = !!h || (!s.wet && !tile(L, col(s.x), row(s.z))); shadow.position.set(s.x, (h ? h.y : WALL) + .03, s.z);
+  meterS.visible = hang && L.m.grip < 5;
+  if (meterS.visible) { const g = meter.getContext("2d"); g.fillStyle = "#111"; g.fillRect(0, 0, 64, 10); g.fillStyle = s.grip > .35 ? "#38d96b" : "#ff4d4d"; g.fillRect(1, 1, 62 * Math.max(0, s.grip), 8); meterTex.needsUpdate = true; meterS.position.set(s.x, s.y + 2.4, s.z); }
+}
+
+/* Green arrows. Baby mode shows the way ahead. Kid mode shows an arrow when you head the right way and glows red when you don't. */
+let lastTile = "", lastDist = 0, good = true;
+function guide(s) {
+  const f = s.out ? L.toExit : L.toMiddle; let c = col(s.x), r = row(s.z); const here = c + "," + r;
+  if (here !== lastTile && tile(L, c, r)) {
+    if (lastTile) good = f[r][c] <= lastDist; lastDist = f[r][c]; lastTile = here; if (s.out && Math.abs(c - L.n) <= 2 && Math.abs(r - L.n) <= 2) good = true;   // both ways out start in here
+    if (playing && s.mode === "run" && L.dead[here]) toast("Dead end! Turn around.");
+  }
+  for (const a of arrows) a.visible = false; glow.visible = false;
+  if (!L.m.arrows || !playing || s.mode === "bars" || s.over || s.wet || !tile(L, c, r)) return;
+  if (L.m.arrows === 1 && !good) { glow.visible = true; glow.position.set(mid(c), .03, mid(r)); return; }
+  for (let i = 0; i < L.m.arrows; i++) {
+    const d = DIRS.find(([a, b]) => tile(L, c + a, r + b) && f[r + b][c + a] < f[r][c]); if (!d) break;
+    c += d[0]; r += d[1]; const o = L.at[[c, r]], a = arrows[i]; a.visible = true; a.position.set(mid(c), (o ? .12 : .05) + (o && o.kind === "tramp" ? .2 : 0), mid(r)); a.rotation.y = Math.atan2(-d[0], -d[1]); const z = .8 + Math.sin(s.t * 6 - i) * .1; a.scale.set(z, 1, z);
+  }
+}
+function drawMap(s) {
+  const cv = $("map"), g = cv.getContext("2d"), u = cv.width / L.size; cv.height = Math.round(u * L.rows);
+  g.fillStyle = "#14143a"; g.fillRect(0, 0, cv.width, cv.height);
+  for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.size; c++) if (L.grid[r][c]) { g.fillStyle = r >= L.size ? "#38d96b" : L.grid[r][c] === 2 ? "#4cb8f5" : "#efeafc"; g.fillRect(c * u, r * u, u + .5, u + .5); }
+  const px = v => (v / T + L.n + .5) * u; g.strokeStyle = "#ff9f1c"; g.lineWidth = u * .3; for (const [a, b] of L.bars) { g.beginPath(); g.moveTo(px(0), px(a)); g.lineTo(px(0), px(b)); g.stroke(); }
+  g.fillStyle = "#e5383b"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(px(s.x), px(s.z), u * .62, 0, 7); g.fill(); g.stroke();
+}
+let W = 0, H = 0, dressing = false;
+function size() { W = innerWidth; H = innerHeight; if (!renderer) return; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
+addEventListener("resize", size); size();
+function draw(snap) {
+  const s = S; for (const m of movers) m(s); pose(s); guide(s);
+  barMat.color.set(s.out ? 0xffd23f : 0xd23a3a); barMat.opacity = s.out ? 1 : .4; buzzer.material.color.set(s.out ? 0x38d96b : 0xff3040); buzzer.position.y = s.out ? .98 : 1.05;
+  snow(s.t);
+  if (dressing) { ninja.rotation.y = Math.sin(performance.now() / 900) * .7; for (const m of arrows) m.visible = false; const f = W < H ? 1.35 : 1; camera.position.set(s.x, 2.2, s.z + 6.4 * f); camera.lookAt(s.x, W < H ? -.5 : -.35, s.z); if (renderer) renderer.render(scene, camera); return; }
+  const far = W < H ? 1.3 : 1, k = snap ? 1 : .12; look.x += (s.x - look.x) * k; look.z += (s.z - look.z) * k;
+  camera.up.set(0, 1, 0); camera.position.set(look.x, 16 * far, look.z + 9.5 * far); camera.lookAt(look.x, 0, look.z - .3);
+  const showMap = playing && wantMap(); $("map").hidden = !showMap; if (showMap) drawMap(s);
+  if (renderer) renderer.render(scene, camera);
+}
+
+/* ---------- Screens, controls and best times ---------- */
+let best = {}; try { best = JSON.parse(localStorage.getItem("ninjaMazeBest")) || {}; } catch (e) { /* times just aren't saved */ }
+const isTouch = navigator.maxTouchPoints > 0, secs = t => t < 60 ? t.toFixed(1) + " seconds" : Math.floor(t / 60) + " min " + Math.floor(t % 60) + " s";
+function load(key) { modeKey = key; snowy = !snowy; L = build(MODES[key]); S = START(); lastTile = ""; good = true; makeWorld(); look.set(S.x, 0, S.z); }
+function hudState() {
+  $("mapBtn").hidden = !(S.out && L.m.map && !S.won); $("mapBtn").textContent = mapOn ? "🗺️ Map on" : "🗺️ No map";
+  $("goal").textContent = S.won ? "You're out!" : S.out ? "Get back out" : "Find the middle";
+}
+function showMenu() {
+  playing = false; $("menu").hidden = false; $("done").hidden = true; for (const id of ["hud", "goal", "water", "stick", "jump"]) $(id).hidden = true; $("toast").classList.remove("on");
+  $("courses").innerHTML = Object.keys(MODES).map(k => `<button class="course" data-k="${k}">${MODES[k].name}<small>${MODES[k].about}</small><small>${best[k] ? "Best: " + secs(best[k]) : "Not finished yet"}</small></button>`).join("");
+}
+function start(key) {
+  wakeAudio(); load(key); letGo(); mapOn = true; playing = true; paused = false; $("menu").hidden = $("done").hidden = true; $("hud").hidden = $("goal").hidden = $("water").hidden = false; $("stick").hidden = $("jump").hidden = !isTouch; hudState();
+  if (document.activeElement) document.activeElement.blur(); toast(snowy ? "❄️ It's snowing! Pick up hot water as you go." : "☀️ It's hot and sunny! Pick up cold water as you go.", 3500);
+}
+function finish() {
+  if (!playing || !S.won) return;
+  playing = false; const s = S, old = best[modeKey], t = s.clock, isBest = !old || t < old;
+  if (isBest) { best[modeKey] = t; try { localStorage.setItem("ninjaMazeBest", JSON.stringify(best)); } catch (e) { /* not saved */ } }
+  const n = s.splashes === 0 ? 3 : s.splashes <= 4 ? 2 : 1; $("stars").textContent = "⭐".repeat(n) + "☆".repeat(3 - n);
+  const how = s.barTime < .5 ? "You came back through the whole ninja course!" : s.runBack < 6 ? "You swung out on the monkey bars!" : "You used some monkey bars and some ninja course!";
+  $("doneText").textContent = `${how} You reached the middle in ${secs(s.middle)} and got out in ${secs(t)}, with ${s.splashes} ${s.splashes === 1 ? "splash" : "splashes"}. ${isBest ? "That's your best time!" : "Your best is " + secs(old) + "."}`;
+  for (const id of ["hud", "goal", "water", "stick", "jump"]) $(id).hidden = true; $("done").hidden = false;
+}
+$("courses").onclick = e => { const b = e.target.closest(".course"); if (b) start(b.dataset.k); };
+$("again").onclick = () => start(modeKey); $("toMenu").onclick = $("quit").onclick = showMenu;
+$("mapBtn").onclick = e => { mapOn = !mapOn; hudState(); e.currentTarget.blur(); };
+$("mute").onclick = e => { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; e.currentTarget.blur(); };
+function showDress() {
+  dressing = true; $("menu").hidden = true; $("dress").hidden = false;
+  $("choices").innerHTML = Object.keys(LOOKS).map(k => `<div class="pick" role="group" aria-label="${LOOKS[k].name}"><b>${LOOKS[k].name}</b><div>` + LOOKS[k].list.map((v, i) => Array.isArray(v)
+    ? `<button class="swatch" data-k="${k}" data-i="${i}" style="background:#${v[1].toString(16).padStart(6, "0")}" aria-label="${v[0]}" aria-pressed="${outfit[k] === i}"></button>`
+    : `<button class="chip" data-k="${k}" data-i="${i}" aria-pressed="${outfit[k] === i}">${v}</button>`).join("") + "</div></div>").join("");
+}
+$("choices").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  outfit[b.dataset.k] = +b.dataset.i; dress(); for (const q of b.parentNode.children) q.setAttribute("aria-pressed", q === b);
+  try { localStorage.setItem("ninjaMazeLook", JSON.stringify(outfit)); } catch (err) { /* not saved */ }
+};
+$("dressBtn").onclick = showDress; $("dressed").onclick = () => { dressing = false; $("dress").hidden = true; $("menu").hidden = false; };
+
+const KEYS = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", Space: "jump" }, held = {};
+function steerKeys() { const x = (held.r ? 1 : 0) - (held.l ? 1 : 0), z = (held.d ? 1 : 0) - (held.u ? 1 : 0), d = Math.hypot(x, z) || 1; keys.x = x / d; keys.z = z / d; keys.jump = !!held.jump; }
+addEventListener("keydown", e => { const k = KEYS[e.code]; if (k && playing) { held[k] = true; steerKeys(); e.preventDefault(); } });
+addEventListener("keyup", e => { const k = KEYS[e.code]; if (k && held[k]) { held[k] = false; steerKeys(); } });
+function letGo() { for (const k in held) held[k] = false; keys.x = keys.z = 0; keys.jump = false; finger = null; $("nub").style.transform = ""; $("jump").classList.remove("on"); }
+var finger = null;
+function steer(e) {
+  const r = $("stick").getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 50, z = (e.clientY - r.top - r.height / 2) / 50; const d = Math.hypot(x, z); if (d > 1) { x /= d; z /= d; }
+  $("nub").style.transform = `translate(${x * 42}px,${z * 42}px)`;
+  if (Math.abs(x) < Math.abs(z) * .3) x = 0; if (Math.abs(z) < Math.abs(x) * .3) z = 0;             // makes it easy to go straight
+  keys.x = d < .25 ? 0 : x; keys.z = d < .25 ? 0 : z;
+}
+$("stick").addEventListener("pointerdown", e => { e.preventDefault(); finger = e.pointerId; $("stick").setPointerCapture(e.pointerId); steer(e); });
+$("stick").addEventListener("pointermove", e => { if (e.pointerId === finger) steer(e); });
+$("jump").addEventListener("pointerdown", e => { e.preventDefault(); $("jump").setPointerCapture(e.pointerId); keys.jump = true; $("jump").classList.add("on"); });
+for (const n of ["pointerup", "pointercancel"]) {
+  $("stick").addEventListener(n, e => { if (e.pointerId !== finger) return; finger = null; keys.x = keys.z = 0; $("nub").style.transform = ""; });
+  $("jump").addEventListener(n, () => { keys.jump = false; $("jump").classList.remove("on"); });
+}
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("blur", letGo);
+document.addEventListener("visibilitychange", () => { paused = document.hidden; letGo(); });
+
+const DT = 1 / 120; let then = performance.now(), spare = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - then) / 1000); then = now;
+  if (!paused) {
+    if (playing) { spare += dt; while (spare >= DT) { step(S, keys, DT, fx); spare -= DT; } } else S.t += dt;
+    for (const b of bits) { b.vy -= 18 * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.life -= dt; if (b.life <= 0) scene.remove(b.m); }
+    bits = bits.filter(b => b.life > 0); $("time").textContent = "⏱ " + S.clock.toFixed(1); $("splashes").textContent = "💦 " + S.splashes; $("level").style.width = S.water * 100 + "%"; $("level").className = S.water < .25 ? "low" : ""; $("cup").textContent = snowy ? "☕" : "💧";
+  }
+  draw(); requestAnimationFrame(frame);
+}
+load("kid"); showMenu(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
