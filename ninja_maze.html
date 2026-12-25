@@ -13,68 +13,73 @@
   button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   #hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
-  #hud > * { background: rgba(8,10,36,.75); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 16px; }
+  #hud > * { background: rgba(8,10,36,.86); border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 16px; }
   #hud button { pointer-events: auto; min-width: 44px; min-height: 44px; }
   #hud > * { white-space: nowrap; }
   @media (max-width: 480px) { #hud { gap: 5px; } #hud > * { font-size: 14px; padding: 8px 9px; } }
   #time { font-variant-numeric: tabular-nums; }
   #gap { flex: 1; background: none; }
   #goal { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: 12px; background: #ffd23f; color: #14143a; font-weight: 700; padding: 7px 13px; border-radius: 12px; pointer-events: none; max-width: 56vw; }
-  #water { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 98px); left: 12px; width: 168px; background: rgba(8,10,36,.75); border-radius: 12px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #water { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 98px); left: 12px; width: 168px; background: rgba(8,10,36,.86); border-radius: 12px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
   #water div { flex: 1; height: 14px; border-radius: 9px; background: rgba(255,255,255,.25); overflow: hidden; }
   #level { display: block; height: 100%; background: #4cc9f0; border-radius: 9px; } #level.low { background: #ff4d4d; }
   #dress { position: fixed; left: 0; right: 0; bottom: 0; max-height: 56%; overflow: auto; touch-action: pan-y; background: rgba(8,10,36,.86); padding: 12px 16px max(16px, env(safe-area-inset-bottom)); text-align: center; }
+  #dressed { position: sticky; bottom: 0; width: 100%; max-width: 420px; border-radius: 14px; box-shadow: 0 0 0 100vw #0b0d27; clip-path: inset(-8px -100vw -40px); }
+  @media (orientation: landscape) and (max-height: 520px) { #dress { left: 42%; max-height: none; height: 100%; } #choices { grid-template-columns: 1fr !important; } }
   #choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 16px; margin-bottom: 12px; }
   .pick b { display: block; font-size: 15px; margin-bottom: 4px; } .pick div { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; }
-  .chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 8px 12px; min-height: 42px; font-size: 15px; } .chip[aria-pressed=true] { background: #ffd23f; color: #14143a; font-weight: 700; }
-  #toast { position: fixed; top: 27%; left: 50%; transform: translateX(-50%); background: rgba(8,10,36,.88); border: 2px solid #ffd23f; padding: 12px 20px; border-radius: 16px; font-weight: 700; font-size: 20px; text-align: center; width: max-content; max-width: 86vw; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 8px 12px; min-height: 44px; font-size: 15px; } .chip[aria-pressed=true] { background: #ffd23f; color: #14143a; font-weight: 700; }
+  #toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(8,10,36,.92); border: 2px solid #ffd23f; padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 18px; text-align: center; width: max-content; max-width: min(86vw, 560px); pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .touch #toast { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 150px); }
+  @media (orientation: landscape) { .touch #toast { bottom: 14px; max-width: calc(100vw - 340px); font-size: 16px; } }
   #toast.on { opacity: 1; }
-  #map { position: fixed; inset: auto; height: auto; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(34vw, 190px); border-radius: 12px; border: 3px solid #ffd23f; background: #14143a; pointer-events: none; }
-  #stick { position: fixed; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: 138px; height: 138px; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.5); touch-action: none; }
+  #map { position: fixed; inset: auto; height: auto; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(34vw, 190px, calc((100vh - 224px) * .9)); border-radius: 12px; border: 3px solid #ffd23f; background: #14143a; pointer-events: none; }
+  #stick { position: fixed; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: 138px; height: 138px; border-radius: 50%; background: rgba(8,10,36,.5); border: 2px solid rgba(255,255,255,.75); touch-action: none; }
   #nub { position: absolute; left: 39px; top: 39px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,210,63,.85); pointer-events: none; }
-  #jump { position: fixed; right: 20px; bottom: max(28px, env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5); font-weight: 700; font-size: 21px; display: flex; align-items: center; justify-content: center; touch-action: none; }
-  #jump.on { background: rgba(255,210,63,.6); }
+  #jump { position: fixed; right: 20px; bottom: max(28px, env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%; background: rgba(8,10,36,.62); border: 2px solid rgba(255,255,255,.75); font-weight: 700; font-size: 21px; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #jump.on { background: #ffd23f; color: #14143a; }
   .screen { position: fixed; inset: 0; background: rgba(8,10,36,.72); overflow: auto; touch-action: pan-y; padding: 16px; display: flex; }
   .card { margin: auto; width: 100%; max-width: 620px; text-align: center; }
   h1 { font-size: clamp(38px, 9vw, 66px); line-height: 1; color: #ffd23f; }
   h2 { font-size: 34px; color: #ffd23f; }
   .card p { margin: 12px 0; font-size: 17px; line-height: 1.4; }
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
-  .course { flex: 1 1 160px; background: #1f8a4c; border-radius: 16px; padding: 14px 10px; font-weight: 700; font-size: 19px; }
+  .course { flex: 1 1 160px; background: #1a7a42; border-radius: 16px; padding: 14px 10px; font-weight: 700; font-size: 19px; }
   .course:nth-child(2) { background: #1d5fd1; } .course:nth-child(3) { background: #c62828; }
   .course small { display: block; font-weight: 400; font-size: 14px; margin-top: 5px; }
-  .swatch { width: 40px; height: 40px; border-radius: 50%; border: 4px solid transparent; }
-  .swatch[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 3px #ffd23f; }
+  .swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,.65); }
+  .swatch[aria-pressed=true] { border: 4px solid #fff; box-shadow: 0 0 0 3px #ffd23f; }
   .big { background: #ffd23f; color: #14143a; border-radius: 99px; padding: 14px 26px; font-weight: 700; font-size: 18px; }
   .plain { background: rgba(255,255,255,.18); border-radius: 99px; padding: 14px 22px; font-weight: 700; }
   .stars { font-size: 52px; letter-spacing: 6px; }
-  .back-link { color: #fff; font-size: 15px; display: inline-block; padding: 10px; }
+  .back-link { color: #fff; font-size: 16px; display: inline-block; padding: 13px 10px; }
+  h1:focus, h2:focus, #dress:focus { outline: none; }
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Ninja Maze game"></canvas>
 <div id="hud" hidden>
   <div id="time"></div><div id="splashes"></div><div id="gap"></div>
-  <button id="mapBtn">🗺️ Map on</button><button id="mute" aria-label="Sound on or off">🔊</button><button id="quit">Menu</button>
+  <button id="mapBtn">🗺️ Map on</button><button id="mute" aria-label="Sound" aria-pressed="true">🔊</button><button id="quit">Menu</button>
 </div>
 <div id="goal" hidden></div>
 <div id="water" hidden><span id="cup">💧</span><div><i id="level"></i></div></div>
-<canvas id="map" width="380" height="380" aria-label="Map of the maze" hidden></canvas>
+<canvas id="map" role="img" width="380" height="380" aria-label="Map of the maze" hidden></canvas>
 <div id="toast" role="status"></div>
 <div id="stick" hidden><div id="nub"></div></div>
 <div id="jump" hidden>JUMP</div>
 
 <div id="menu" class="screen"><div class="card">
-  <h1>🥷 Ninja Maze</h1>
+  <h1 id="title" tabindex="-1">🥷 Ninja Maze</h1>
   <p>Do the ninja course through the maze and hit the buzzer in the middle. Watch out for dead ends! Then get back out, on the long monkey bars or back through the course.</p>
   <div class="row"><button class="plain" id="dressBtn">👕 Change your ninja</button></div>
   <div class="row" id="courses"></div>
   <p><b>Keyboard:</b> arrow keys to move, space to jump.<br><b>iPad:</b> use the stick and the JUMP button.<br><b>Monkey bars:</b> once you've hit the buzzer, run up the ramp and jump to grab them. No run-up? Jump from the ground and tap jump again right at the top. Jump again to let go.</p>
   <a class="back-link" href="index.html">← All games</a>
 </div></div>
-<div id="dress" hidden><div id="choices"></div><button class="big" id="dressed">Done</button></div>
+<div id="dress" role="group" aria-label="Change your ninja" tabindex="-1" hidden><div id="choices"></div><button class="big" id="dressed">Done</button></div>
 <div id="done" class="screen" hidden><div class="card">
-  <h2>You got out!</h2><div class="stars" id="stars"></div><p id="doneText"></p>
+  <h2 id="gotOut" tabindex="-1">You got out!</h2><div class="stars" id="stars" role="img"></div><p id="doneText"></p>
   <div class="row"><button class="big" id="again">Go again</button><button class="plain" id="toMenu">Menu</button></div>
 </div></div>
 <script src="vendor/three-r128.min.js"></script>
@@ -89,7 +94,7 @@ const $ = id => document.getElementById(id);
    hang: how high the monkey bars are. cushions: soft landings instead of water. */
 const MODES = {
   baby:  { name: "👶 Baby mode",  about: "Low bars, soft cushions, green arrows and a map", cells: 7,  seed: 88, loops: 2, busy: .35, ease: 1.45, gaps: 0, thirst: 80, grip: 9, arrows: 5, map: true, hang: 1.6, cushions: true, kinds: ["stones", "beam", "bag"] },
-  kid:   { name: "🧒 Kid mode",   about: "Arrows when you go the right way, and a map to get out", cells: 9,  seed: 192, loops: 2, busy: .5, ease: 1.1, gaps: 1, thirst: 50, grip: 1.7, arrows: 1, map: true, hang: 2.4, kinds: ["stones", "beam", "tramp", "gap", "bag", "slider", "sink"] },
+  kid:   { name: "🧒 Kid mode",   about: "Green arrow for the right way, red cross for the wrong way, and a map to get out", cells: 9,  seed: 192, loops: 2, busy: .5, ease: 1.1, gaps: 1, thirst: 50, grip: 1.7, arrows: 1, map: true, hang: 2.4, kinds: ["stones", "beam", "tramp", "gap", "bag", "slider", "sink"] },
   adult: { name: "🧑 Adult mode", about: "Bigger maze, no map and no arrows", cells: 11, seed: 317, loops: 2, busy: .75, ease: .9, gaps: 2, thirst: 40, grip: 1.6, arrows: 0, map: false, hang: 2.4, kinds: ["sink", "gap", "log", "bag", "tramp", "beam", "slider", "stones"] },
 };
 const T = 3, WALL = 1.1, RAMP0 = 1.9, RAMP1 = 4.4, RAMPH = 1.5, SPEED = 6.5, JUMP = 7.5, GRAV = 20, LONG = ["stones", "sink", "log", "tramp", "slider"];
@@ -199,10 +204,17 @@ function ground(s, x, z) {                                                      
 }
 const rampY = z => RAMPH * Math.pow(Math.max(0, Math.min(1, (z - RAMP0) / (RAMP1 - RAMP0))), 1.6);
 function solid(s, x, z) {
-  if (Math.abs(x) < 1.3 && z > RAMP0 && z < RAMP1 + .3 && rampY(z) > s.y + .3) return true;
+  if (inRamp(s, x, z)) return true;
   for (const [a, b] of [[.38, .38], [-.38, .38], [.38, -.38], [-.38, -.38]]) if (!tile(L, col(x + a), row(z + b))) return true;
-  const o = L.at[[col(x), row(z)]];
-  return !!o && o.kind === "tramp" && s.y < 1.85 && Math.abs((x - o.x) * o.dx + (z - o.z) * o.dz) < 1.4;
+  return !!inBlock(s, x, z);
+}
+// These two must match the sizes in ground(), or the ninja can slip inside and get stuck
+const inRamp = (s, x, z) => Math.abs(x) < 1.2 && z > RAMP0 && z < RAMP1 + .15 && rampY(z) > s.y + .3;
+function inBlock(s, x, z) { const o = L.at[[col(x), row(z)]]; return o && o.kind === "tramp" && s.y < 1.8 && Math.abs((x - o.x) * o.dx + (z - o.z) * o.dz) < 1.3 ? o : null; }
+function wayOut(s) {                                                            // which way to nudge a ninja who has ended up inside something
+  if (inRamp(s, s.x, s.z)) return [Math.sign(s.x) || 1, 0];
+  const o = inBlock(s, s.x, s.z); if (o) { const a = Math.sign((s.x - o.x) * o.dx + (s.z - o.z) * o.dz) || 1; return [a * o.dx, a * o.dz]; }
+  const c = mid(col(s.x)) - s.x, r = mid(row(s.z)) - s.z, d = Math.hypot(c, r) || 1; return [c / d, r / d];
 }
 function nearestFloor(x, z) {
   let best = null, bd = 1e9;
@@ -223,7 +235,7 @@ function step(s, k, dt, fx) {
   // Water meter: run out and you have to sit down for a rest
   if (s.started) s.water = Math.max(0, s.water - dt / L.m.thirst);
   if (s.faint > 0) { s.faint -= dt; s.was = k.jump; s.vx = s.vz = 0; if (s.faint <= 0) s.water = .5; return; }
-  if (s.water <= 0 && s.on && s.mode === "run") { s.faint = 3; fx && fx("faint"); return; }
+  if (s.water <= 0 && s.on && s.mode === "run" && tile(L, col(s.x), row(s.z)) === 1) { s.faint = 3; fx && fx("faint"); return; }
   if (s.mode === "run") L.bottles.forEach((b, i) => {
     if (s.y < .8 && Math.hypot(s.x - b.x, s.z - b.z) < .95 && !(s.t - s.taken[i] < 25) && s.water < .95) { s.taken[i] = s.t; s.water = Math.min(1, s.water + .5); fx && fx("drink"); }
   });
@@ -266,7 +278,7 @@ function step(s, k, dt, fx) {
     if (s.on) { if (s.tried && !s.stretch) fx && fx("high"); s.stretch = s.tried = false; }
     let mx = s.vx * dt, mz = s.vz * dt;
     if (s.on) { const h = ground(s, s.x, s.z), o = h && h.o; if (o && o.kind === "slider") { const d = slideA(o, s.t) - slideA(o, s.t - dt); mx += d * o.dx; mz += d * o.dz; } if (o && o.kind === "log") { const d = logPush(o, s.t) * dt; mx += d * o.dz; mz += d * o.dx; } }
-    if (solid(s, s.x, s.z)) { const c = mid(col(s.x)) - s.x, r = mid(row(s.z)) - s.z, d = Math.hypot(c, r) || 1; s.x += c / d * 3 * dt; s.z += r / d * 3 * dt; mx = mz = 0; }
+    if (solid(s, s.x, s.z)) { const [a, b] = wayOut(s); s.x += a * 4 * dt; s.z += b * 4 * dt; mx = mz = 0; }
     if (!solid(s, s.x + mx, s.z)) s.x += mx; else s.vx = 0;
     if (!solid(s, s.x, s.z + mz)) s.z += mz; else s.vz = 0;
     const h = ground(s, s.x, s.z), wasOn = s.on; s.vy -= GRAV * dt; s.y += s.vy * dt; s.on = false;
@@ -324,8 +336,8 @@ function fx(what) {
   if (what === "high") toast("So high! Tap JUMP again at the very top, or use the ramp.", 2600);
   if (what === "nobars") toast("No monkey bars on the way in!");
   if (what === "splash") { tone(420, 70, .4, "sine", .18); burst(S.x, -1, S.z, 24, [0x8fdcff, 0xffffff, 0x4cb8f5]); }
-  if (what === "buzzer") { [523, 659, 784].forEach((f, i) => tone(f, f, .2, "square", .07, i * .11)); burst(0, 1.5, 0, 60, [0xffd23f, 0xe5383b, 0x4cc9f0, 0x80ed99]); toast("BUZZER! You made it to the middle. Now get out: " + (L.m.cushions ? "run up the ramp to the monkey bars" : "run up the ramp and jump to the monkey bars") + ", or go back through the ninja course!", 5500); hudState(); }
-  if (what === "win") { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .25, "square", .07, i * .13)); burst(S.x, 1, S.z, 90, [0xffd23f, 0xe5383b, 0x4cc9f0, 0xffffff, 0x80ed99]); hudState(); setTimeout(finish, 1500); }
+  if (what === "buzzer") { [523, 659, 784].forEach((f, i) => tone(f, f, .2, "square", .07, i * .11)); burst(0, 1.5, 0, 60, [0xffd23f, 0xe5383b, 0x4cc9f0, 0x80ed99]); toast("BUZZER! Now get out: " + (L.m.cushions ? "run up the ramp to the bars" : "run up the ramp and jump to the bars") + ", or go back through the course!", 5500); hudState(); }
+  if (what === "win") { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .25, "square", .07, i * .13)); burst(S.x, 1, S.z, 90, [0xffd23f, 0xe5383b, 0x4cc9f0, 0xffffff, 0x80ed99]); hudState(); record(); setTimeout(finish, 1500); }
 }
 
 /* ---------- 3D drawing ---------- */
@@ -344,18 +356,20 @@ const arrowShape = new THREE.Shape(); [[0, 1], [.8, 0], [.3, 0], [.3, -.9], [-.3
 const ARROW = new THREE.ShapeGeometry(arrowShape); ARROW.rotateX(-Math.PI / 2);   // flat on the floor, pointing to -z
 const arrows = Array.from({ length: 5 }, () => { const a = put(scene, ARROW, new THREE.MeshBasicMaterial({ color: 0x3dff7c }), 0, 0, 0, 1, 1, 1); a.visible = false; return a; });
 const glow = put(scene, CUBE, new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: .5 }), 0, 0, 0, 2.7, .02, 2.7); glow.visible = false;
+for (const a of [-1, 1]) { const x = put(glow, CUBE, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.5, 0, .75, 2, .13); x.rotation.y = a * Math.PI / 4; }   // a cross as well as red, for anyone who can't tell red from green
 
 let snowy = false;
 const flakes = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffffff, size: .22 })), FL = new Float32Array(900).map(() => Math.random()); scene.add(flakes); flakes.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(900), 3)); flakes.frustumCulled = false;
 // Snowflakes drift down on snowy nights, sparks float up on hot ones
 function snow(t) { const way = snowy ? -2.2 : 1.5, p = flakes.geometry.attributes.position; flakes.material.color.set(snowy ? 0xffffff : 0xff8a2b); flakes.material.size = snowy ? .2 : .13; for (let i = 0; i < 300; i++) p.setXYZ(i, look.x + ((FL[i * 3] * 34 - look.x + Math.sin(t + i) * .4) % 34 + 34) % 34 - 17, ((FL[i * 3 + 1] * 14 + t * way) % 14 + 14) % 14, look.z + ((FL[i * 3 + 2] * 34 - look.z) % 34 + 34) % 34 - 19); p.needsUpdate = true; }
 // Coloured lights run around the walls. They fade slowly instead of flashing, which is easier on the eyes.
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;     // the device setting for less movement
 let lightsAt = -1; const tint = new THREE.Color();
 function lights(s) {
   lamp.position.set(s.x, s.y + 5, s.z + 2);
-  spots.forEach((l, i) => { const a = s.t * (.5 + i * .13) + i * 2.1, x = look.x + Math.cos(a) * 8, z = look.z - 1 + Math.sin(a * 1.3) * 6; l.position.set(x * .6 + look.x * .4, 18, z - 5); l.target.position.set(x, 0, z); });
+  spots.forEach((l, i) => { const a = (calm ? 0 : s.t * (.5 + i * .13)) + i * 2.1, x = look.x + Math.cos(a) * 8, z = look.z - 1 + Math.sin(a * 1.3) * 6; l.position.set(x * .6 + look.x * .4, 18, z - 5); l.target.position.set(x, 0, z); });
   if (Math.abs(s.t - lightsAt) < .05) return; lightsAt = s.t;
-  bulbs.at.forEach(([c, r], i) => { const a = Math.sin((Math.atan2(r - L.n, c - L.n) / Math.PI * 1.5 + Math.max(Math.abs(c - L.n), Math.abs(r - L.n)) * .07 - s.t * .22) * 6.283) * .5 + .5; bulbs.setColorAt(i, tint.setHSL(((snowy ? .5 : .82) + .32 * a) % 1, 1, .25 + .35 * a)); });
+  bulbs.at.forEach(([c, r], i) => { const a = Math.sin((Math.atan2(r - L.n, c - L.n) / Math.PI * 1.5 + Math.max(Math.abs(c - L.n), Math.abs(r - L.n)) * .07 - (calm ? 0 : s.t * .22)) * 6.283) * .5 + .5; bulbs.setColorAt(i, tint.setHSL(((snowy ? .5 : .82) + .32 * a) % 1, 1, .25 + .35 * a)); });
   bulbs.instanceColor.needsUpdate = true;
 }
 let bulbs, world, movers = [], barMat, gate, buzzer;
@@ -414,8 +428,8 @@ function makeWorld() {
     for (let z = a; z <= b + .01; z += .75) put(world, CUBE, barMat, 0, L.m.hang + 1.75, z, 1.1, .12, .12);
     for (const z of [a, b]) for (const x of [-.55, .55]) put(world, CUBE, 0x8d99c9, x, (L.m.hang + 1.75) / 2, z, .1, L.m.hang + 1.75, .1);
   }
-  gate = label("🚫 WAY OUT ONLY", "#c62828", "#fff", 4); gate.position.set(-4.6, .03, 4.6); world.add(gate);
-  const open = label("RUN UP + JUMP →", "#1f8a4c", "#fff", 4); open.position.copy(gate.position); world.add(open); movers.push(s => { gate.visible = !s.out; open.visible = s.out; });
+  gate = label("🚫 WAY OUT ONLY", "#c62828", "#fff", 3); gate.position.set(-2.9, .03, 3.4); world.add(gate);
+  const open = label(L.m.cushions ? "RUN UP →" : "RUN UP + JUMP →", "#1a7a42", "#fff", 3); open.position.copy(gate.position); world.add(open); movers.push(s => { gate.visible = !s.out; open.visible = s.out; });
   const st = label("START", "#1f8a4c", "#fff", 5), en = label("FINISH", "#ffd23f", "#14143a", 5); for (const q of [st, en]) { q.position.set(0, .03, (L.n + 2) * T + .3); world.add(q); } movers.push(s => { st.visible = !s.out; en.visible = s.out; });
 }
 
@@ -472,7 +486,8 @@ function pose(s) {
 let lastTile = "", lastDist = 0, good = true;
 function guide(s) {
   const f = s.out ? L.toExit : L.toMiddle; let c = col(s.x), r = row(s.z); const here = c + "," + r;
-  if (here !== lastTile && tile(L, c, r)) {
+  if (s.wet > 0 || s.mode === "bars" || s.over) { lastTile = ""; good = true; }   // start again after a fall or the bars
+  else if (here !== lastTile && tile(L, c, r)) {
     if (lastTile) good = f[r][c] <= lastDist; lastDist = f[r][c]; lastTile = here; if (s.out && Math.abs(c - L.n) <= 2 && Math.abs(r - L.n) <= 2) good = true;   // both ways out start in here
     if (playing && s.mode === "run" && L.dead[here]) toast("Dead end! Turn around.");
   }
@@ -497,8 +512,8 @@ addEventListener("resize", size); size();
 function draw(snap) {
   const s = S; for (const m of movers) m(s); pose(s); guide(s);
   barMat.color.set(s.out ? 0xffd23f : 0xd23a3a); barMat.emissive.copy(barMat.color); lights(s); barMat.opacity = s.out ? 1 : .4; buzzer.material.color.set(s.out ? 0x38d96b : 0xff3040); buzzer.position.y = s.out ? .98 : 1.05;
-  snow(s.t);
-  if (dressing) { ninja.rotation.y = Math.sin(performance.now() / 900) * .7; for (const m of arrows) m.visible = false; const f = W < H ? 1.35 : 1; camera.position.set(s.x, 2.2, s.z + 6.4 * f); camera.lookAt(s.x, W < H ? -.5 : -.35, s.z); if (renderer) renderer.render(scene, camera); return; }
+  flakes.visible = !calm; if (!calm) snow(s.t);
+  if (dressing) { ninja.rotation.y = Math.sin(performance.now() / 900) * .7; for (const m of arrows) m.visible = false; const f = W < H ? 1.35 : 1; const wide = W > H && H <= 520, x = s.x + (wide ? 1.75 : 0), low = wide ? .8 : W < H ? -.5 : -.35; camera.position.set(x, 2.2, s.z + (wide ? 4.6 : 6.4) * f); camera.lookAt(x, low, s.z); if (renderer) renderer.render(scene, camera); return; }
   const far = W < H ? 1.3 : 1, k = snap ? 1 : .12; look.x += (s.x - look.x) * k; look.z += (s.z - look.z) * k;
   camera.up.set(0, 1, 0); camera.position.set(look.x, 16 * far, look.z + 9.5 * far); camera.lookAt(look.x, 0, look.z - .3);
   const showMap = playing && wantMap(); $("map").hidden = !showMap; if (showMap) drawMap(s);
@@ -507,45 +522,53 @@ function draw(snap) {
 
 /* ---------- Screens, controls and best times ---------- */
 let best = {}; try { best = JSON.parse(localStorage.getItem("ninjaMazeBest")) || {}; } catch (e) { /* times just aren't saved */ }
-const isTouch = navigator.maxTouchPoints > 0, secs = t => t < 60 ? t.toFixed(1) + " seconds" : Math.floor(t / 60) + " min " + Math.floor(t % 60) + " s";
+const isTouch = navigator.maxTouchPoints > 0; document.body.classList.toggle("touch", isTouch);
+const secs = t => t < 60 ? t.toFixed(1) + " seconds" : Math.floor(t / 60) + " min " + Math.floor(t % 60) + " s";
 function load(key) { modeKey = key; snowy = !snowy; L = build(MODES[key]); S = START(); lastTile = ""; good = true; makeWorld(); look.set(S.x, 0, S.z); }
 function hudState() {
   $("mapBtn").hidden = !(S.out && L.m.map && !S.won); $("mapBtn").textContent = mapOn ? "🗺️ Map on" : "🗺️ No map";
   $("goal").textContent = S.won ? "You're out!" : S.out ? "Get back out" : "Find the middle";
 }
 function showMenu() {
-  playing = false; $("menu").hidden = false; $("done").hidden = true; for (const id of ["hud", "goal", "water", "stick", "jump"]) $(id).hidden = true; $("toast").classList.remove("on");
+  playing = false; S = START(); lastTile = ""; $("menu").hidden = false; $("done").hidden = true; for (const id of ["hud", "goal", "water", "stick", "jump"]) $(id).hidden = true; $("toast").classList.remove("on");
   $("courses").innerHTML = Object.keys(MODES).map(k => `<button class="course" data-k="${k}">${MODES[k].name}<small>${MODES[k].about}</small><small>${best[k] ? "Best: " + secs(best[k]) : "Not finished yet"}</small></button>`).join("");
+  $("title").focus({ preventScroll: true });
 }
 function start(key) {
   wakeAudio(); load(key); letGo(); mapOn = true; playing = true; paused = false; $("menu").hidden = $("done").hidden = true; $("hud").hidden = $("goal").hidden = $("water").hidden = false; $("stick").hidden = $("jump").hidden = !isTouch; hudState();
   if (document.activeElement) document.activeElement.blur(); toast(snowy ? "❄️ A snowy night! Pick up hot water as you go." : "🔥 A hot night! Pick up cold water as you go.", 3500);
 }
+function record() {                                                             // saved the moment you win, even if you leave the celebration early
+  if (S.recorded) return;
+  S.recorded = true; S.old = best[modeKey];
+  if (!S.old || S.clock < S.old) { best[modeKey] = S.clock; try { localStorage.setItem("ninjaMazeBest", JSON.stringify(best)); } catch (e) { /* not saved */ } }
+}
 function finish() {
   if (!playing || !S.won) return;
-  playing = false; const s = S, old = best[modeKey], t = s.clock, isBest = !old || t < old;
-  if (isBest) { best[modeKey] = t; try { localStorage.setItem("ninjaMazeBest", JSON.stringify(best)); } catch (e) { /* not saved */ } }
-  const n = s.splashes === 0 ? 3 : s.splashes <= 4 ? 2 : 1; $("stars").textContent = "⭐".repeat(n) + "☆".repeat(3 - n);
+  record(); playing = false; $("toast").classList.remove("on"); const s = S, old = s.old, t = s.clock, isBest = !old || t < old;
+  const n = s.splashes === 0 ? 3 : s.splashes <= 4 ? 2 : 1; $("stars").textContent = "⭐".repeat(n) + "☆".repeat(3 - n); $("stars").setAttribute("aria-label", n + " out of 3 stars");
   const how = s.barTime < .5 ? "You came back through the whole ninja course!" : s.runBack < 6 ? "You swung out on the monkey bars!" : "You used some monkey bars and some ninja course!";
   $("doneText").textContent = `${how} You reached the middle in ${secs(s.middle)} and got out in ${secs(t)}, with ${s.splashes} ${s.splashes === 1 ? "splash" : "splashes"}. ${isBest ? "That's your best time!" : "Your best is " + secs(old) + "."}`;
-  for (const id of ["hud", "goal", "water", "stick", "jump"]) $(id).hidden = true; $("done").hidden = false;
+  for (const id of ["hud", "goal", "water", "stick", "jump"]) $(id).hidden = true; $("done").hidden = false; $("gotOut").focus();
 }
 $("courses").onclick = e => { const b = e.target.closest(".course"); if (b) start(b.dataset.k); };
 $("again").onclick = () => start(modeKey); $("toMenu").onclick = $("quit").onclick = showMenu;
 $("mapBtn").onclick = e => { mapOn = !mapOn; hudState(); e.currentTarget.blur(); };
-$("mute").onclick = e => { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; e.currentTarget.blur(); };
+$("mute").onclick = e => { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; $("mute").setAttribute("aria-pressed", !muted); e.currentTarget.blur(); };
 function showDress() {
-  dressing = true; $("menu").hidden = true; $("dress").hidden = false;
+  dressing = true; S.z = (L.n + 2) * T + .6; $("menu").hidden = true; $("dress").hidden = false;
+  $("dress").focus({ preventScroll: true });
   $("choices").innerHTML = Object.keys(LOOKS).map(k => `<div class="pick" role="group" aria-label="${LOOKS[k].name}"><b>${LOOKS[k].name}</b><div>` + LOOKS[k].list.map((v, i) => Array.isArray(v)
     ? `<button class="swatch" data-k="${k}" data-i="${i}" style="background:#${v[1].toString(16).padStart(6, "0")}" aria-label="${v[0]}" aria-pressed="${outfit[k] === i}"></button>`
     : `<button class="chip" data-k="${k}" data-i="${i}" aria-pressed="${outfit[k] === i}">${v}</button>`).join("") + "</div></div>").join("");
 }
+addEventListener("keydown", e => { if (e.code !== "Escape") return; if (dressing) $("dressed").click(); else if (playing || !$("done").hidden) showMenu(); });
 $("choices").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   outfit[b.dataset.k] = +b.dataset.i; dress(); for (const q of b.parentNode.children) q.setAttribute("aria-pressed", q === b);
   try { localStorage.setItem("ninjaMazeLook", JSON.stringify(outfit)); } catch (err) { /* not saved */ }
 };
-$("dressBtn").onclick = showDress; $("dressed").onclick = () => { dressing = false; $("dress").hidden = true; $("menu").hidden = false; };
+$("dressBtn").onclick = showDress; $("dressed").onclick = () => { dressing = false; $("dress").hidden = true; showMenu(); };
 
 const KEYS = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", Space: "jump" }, held = {};
 function steerKeys() { const x = (held.r ? 1 : 0) - (held.l ? 1 : 0), z = (held.d ? 1 : 0) - (held.u ? 1 : 0), d = Math.hypot(x, z) || 1; keys.x = x / d; keys.z = z / d; keys.jump = !!held.jump; }
