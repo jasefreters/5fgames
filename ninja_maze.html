@@ -91,11 +91,12 @@ const $ = id => document.getElementById(id);
    cells: how big the maze is. loops: extra ways through. busy: how much of the maze has obstacles.
    ease: bigger is easier (wider steps, slower movers). gaps: missing pieces in the monkey bars.
    thirst: seconds until a full water meter is empty.
-   hang: how high the monkey bars are. cushions: soft landings instead of water. */
+   hang: how high the monkey bars are. cushions: soft landings instead of water.
+   steer: how much the game helps you line up with beams and squares. */
 const MODES = {
-  baby:  { name: "👶 Baby mode",  about: "Low bars, soft cushions, green arrows and a map", cells: 7,  seed: 88, loops: 2, busy: .35, ease: 1.45, gaps: 0, thirst: 80, grip: 9, arrows: 5, map: true, hang: 1.6, cushions: true, kinds: ["stones", "beam", "bag"] },
-  kid:   { name: "🧒 Kid mode",   about: "Green arrow for the right way, red cross for the wrong way, and a map to get out", cells: 9,  seed: 192, loops: 2, busy: .5, ease: 1.1, gaps: 1, thirst: 50, grip: 1.7, arrows: 1, map: true, hang: 2.4, kinds: ["stones", "beam", "tramp", "gap", "bag", "slider", "sink"] },
-  adult: { name: "🧑 Adult mode", about: "Bigger maze, no map and no arrows", cells: 11, seed: 317, loops: 2, busy: .75, ease: .9, gaps: 2, thirst: 40, grip: 1.6, arrows: 0, map: false, hang: 2.4, kinds: ["sink", "gap", "log", "bag", "tramp", "beam", "slider", "stones"] },
+  baby:  { name: "👶 Baby mode",  about: "Low bars, soft cushions, green arrows and a map", cells: 7,  seed: 88, loops: 2, busy: .35, ease: 1.45, gaps: 0, thirst: 80, grip: 9, arrows: 5, map: true, hang: 1.6, cushions: true, steer: 1, kinds: ["stones", "beam", "bag"] },
+  kid:   { name: "🧒 Kid mode",   about: "Green arrow for the right way, red cross for the wrong way, and a map to get out", cells: 9,  seed: 192, loops: 2, busy: .5, ease: 1.1, gaps: 1, thirst: 50, grip: 1.7, arrows: 1, map: true, hang: 2.4, steer: 1, kinds: ["stones", "beam", "tramp", "gap", "bag", "slider", "sink"] },
+  adult: { name: "🧑 Adult mode", about: "Bigger maze, no map and no arrows", cells: 11, seed: 317, loops: 2, busy: .75, ease: .9, gaps: 2, thirst: 40, grip: 1.6, arrows: 0, map: false, hang: 2.4, steer: .25, kinds: ["sink", "gap", "log", "bag", "tramp", "beam", "slider", "stones"] },
 };
 const T = 3, WALL = 1.1, RAMP0 = 1.9, RAMP1 = 4.4, RAMPH = 1.5, SPEED = 6.5, JUMP = 7.5, GRAV = 20, LONG = ["stones", "sink", "log", "tramp", "slider"];
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -159,11 +160,11 @@ function build(m) {
 // The things you can stand on: a = along the path, b = across it, ha and hb = half sizes, y = height
 function tops(kind, e) {
   const w = v => Math.min(1.45, v * e);
-  if (kind === "stones") return [-3.3, -1.1, 1.1, 3.3].map((a, i) => ({ a, b: i % 2 ? .45 : -.45, ha: Math.min(.9, .62 * e), hb: w(.62), y: 0 }));
-  if (kind === "sink") return [-3.2, -1.05, 1.05, 3.2].map(a => ({ a, b: 0, ha: .65, hb: w(.75), y: 0 }));
+  if (kind === "stones") return [-3.3, -1.1, 1.1, 3.3].map((a, i) => ({ a, b: i % 2 ? .45 : -.45, ha: Math.min(.9, .7 * e), hb: w(.75), y: 0 }));
+  if (kind === "sink") return [-3.2, -1.05, 1.05, 3.2].map(a => ({ a, b: 0, ha: .72, hb: w(.85), y: 0 }));
   if (kind === "slider") return [{ a: 0, b: 0, ha: 1, hb: w(.95), y: 0 }];
   if (kind === "log") return [{ a: 0, b: 0, ha: 4.4, hb: w(.5), y: .05 }];
-  if (kind === "beam") return [{ a: 0, b: 0, ha: 1.5, hb: w(.32), y: 0 }];
+  if (kind === "beam") return [{ a: 0, b: 0, ha: 1.5, hb: w(.45), y: 0 }];
   if (kind === "tramp") return [{ a: 0, b: 0, ha: 4.5, hb: 1.5, y: 0 }, { a: -2.7, b: 0, ha: .95, hb: 1.1, y: .22, boing: 1 }, { a: 2.7, b: 0, ha: .95, hb: 1.1, y: .22, boing: 1 }, { a: 0, b: 0, ha: 1.1, hb: 1.6, y: 2.1, block: 1 }];
   if (kind === "bag") return [{ a: 0, b: 0, ha: 1.5, hb: 1.5, y: 0 }];
   return [];                                                                    // "gap" has nothing to stand on
@@ -215,6 +216,36 @@ function wayOut(s) {                                                            
   if (inRamp(s, s.x, s.z)) return [Math.sign(s.x) || 1, 0];
   const o = inBlock(s, s.x, s.z); if (o) { const a = Math.sign((s.x - o.x) * o.dx + (s.z - o.z) * o.dz) || 1; return [a * o.dx, a * o.dz]; }
   const c = mid(col(s.x)) - s.x, r = mid(row(s.z)) - s.z, d = Math.hypot(c, r) || 1; return [c / d, r / d];
+}
+// Helps you line up. Heading along a beam, log or row of squares, it slides you towards the middle,
+// slows you at the edge if you're about to miss, and nudges a jump so it comes down on a square.
+function steerHelp(s, k, dt) {
+  const help = L.m.steer, ax = Math.abs(k.x) > Math.abs(k.z) ? 1 : 0, go = Math.sign(ax ? k.x : k.z), fits = o => o && ["beam", "log", "stones", "sink"].includes(o.kind) ? o : null;
+  if (!s.on && s.vy < 0 && s.y > 0 && tile(L, col(s.x), row(s.z)) === 1) {       // coming down on a stop: don't sail over it into the next obstacle
+    const t = (s.vy + Math.sqrt(s.vy * s.vy + 2 * GRAV * s.y)) / GRAV, x = s.x + s.vx * t, z = s.z + s.vz * t;
+    if (tile(L, col(x), row(z)) === 2 && !ground({ y: 0, t: s.t + t, sunk: s.sunk }, x, z)) { const f = 1 - Math.min(1, 14 * help * dt); s.vx *= f; s.vz *= f; }
+    return;
+  }
+  const here = fits(L.at[[col(s.x), row(s.z)]]), next = go && fits(L.at[[col(s.x + (ax ? go * 1.6 : 0)), row(s.z + (ax ? 0 : go * 1.6))]]), o = here || (next && next.dx === ax ? next : null);
+  if (!o) return;
+  let a = (s.x - o.x) * o.dx + (s.z - o.z) * o.dz, b = (s.x - o.x) * o.dz + (s.z - o.z) * o.dx, va = s.vx * o.dx + s.vz * o.dz, vb = s.vx * o.dz + s.vz * o.dx;
+  const along = go && o.dx === ax, squares = o.kind === "stones" || o.kind === "sink", end = squares || o.kind === "log" ? 4.5 : 1.5;
+  let aim = 0, room = o.tops[0].hb;
+  if (squares) {
+    const up = s.on ? 0 : Math.max(0, (s.vy + Math.sqrt(s.vy * s.vy + 2 * GRAV * Math.max(0, s.y))) / GRAV), land = a + va * up;
+    const near = x => o.tops.reduce((p, q) => Math.abs(q.a - x) < Math.abs(p.a - x) ? q : p);
+    if (up > .06) {                                                             // in the air
+      if (Math.abs(land) > end + 2 && land * va > 0) { const w = (Math.sign(land) * (end + 1.5) - a) / up, f = 60 * help * dt; va += Math.max(-f, Math.min(f, w - va)); s.vx = va * o.dx + vb * o.dz; s.vz = va * o.dz + vb * o.dx; return; }
+      if (Math.abs(land) > end - .2) return;
+      const p = near(land); aim = p.b; const want = Math.max(-SPEED, Math.min(SPEED, (p.a - a) / up)), f = 60 * help * dt; va += Math.max(-f, Math.min(f, want - va));
+    } else {
+      if (!along) return;
+      const on = o.tops.find(p => Math.abs(p.a - a) < p.ha + .2), ahead = near(a + go * 2); aim = on ? Math.max(on.b - on.hb + .1, Math.min(on.b + on.hb - .1, ahead.b)) : ahead.b; room = ahead.hb;
+    }
+  } else if (!along) return;
+  const f = 70 * help * dt, want = Math.max(-6, Math.min(6, (aim - b) * 12)); vb += Math.max(-f, Math.min(f, want - vb));
+  if (s.on && along && -a * go > end && -a * go < end + .9 && Math.abs(aim - b) > room) va = Math.sign(va) * Math.min(Math.abs(va), 6.5 - 4.5 * help);
+  s.vx = va * o.dx + vb * o.dz; s.vz = va * o.dz + vb * o.dx;
 }
 function nearestFloor(x, z) {
   let best = null, bd = 1e9;
@@ -269,7 +300,7 @@ function step(s, k, dt, fx) {
     s.over = false;
     if (s.knock <= 0) {
       const rate = (s.on ? 45 : 28) * dt, wx = k.x * SPEED - s.vx, wz = k.z * SPEED - s.vz, d = Math.hypot(wx, wz), f = d > rate ? rate / d : 1;
-      s.vx += wx * f; s.vz += wz * f;
+      s.vx += wx * f; s.vz += wz * f; steerHelp(s, k, dt);
     }
     s.coyote = s.on ? .1 : Math.max(0, s.coyote - dt);
     if (s.buffer > 0 && s.coyote > 0) { s.vy = JUMP; s.buffer = s.coyote = 0; s.on = false; fx && fx("jump"); }
@@ -466,6 +497,7 @@ function dress() {
 }
 dress();
 const shadow = put(scene, ROUND, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3 }), 0, 0, 0, .42, .01, .42);
+const ring = put(scene, new THREE.RingGeometry(.42, .58, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 0, 0, 1, 1, 1);   // marks the spot right under a jumping ninja: green over something solid, white over water
 const meter = document.createElement("canvas"); meter.width = 64; meter.height = 10; const meterTex = new THREE.CanvasTexture(meter), meterS = new THREE.Sprite(new THREE.SpriteMaterial({ map: meterTex, depthTest: false })); meterS.scale.set(1.6, .25, 1); scene.add(meterS);
 
 function burst(x, y, z, n, cols) { for (let i = 0; i < n; i++) { const m = put(scene, CUBE, cols[i % cols.length], x, y, z, .16, .16, .16); bits.push({ m, vx: (Math.random() - .5) * 8, vy: 4 + Math.random() * 7, vz: (Math.random() - .5) * 8, life: 1.5 }); } }
@@ -478,6 +510,7 @@ function pose(s) {
   cape.rotation.x = .15 + Math.min(.6, Math.hypot(s.vx, s.vz) * .08); ninja.rotation.x = s.faint > 0 ? -1.2 : 0;
   tails.forEach((t, i) => { t.rotation.y = Math.sin(s.t * 9 + i * 2) * .3; });
   const h = !s.wet && ground(s, s.x, s.z); shadow.visible = !!h || (!s.wet && !tile(L, col(s.x), row(s.z))); shadow.position.set(s.x, (h ? h.y : WALL) + .03, s.z);
+  ring.visible = !s.wet && !s.on && s.mode === "run" && !s.won; ring.position.set(s.x, Math.max(shadow.visible ? shadow.position.y : 0, 0) + .03, s.z); ring.material.color.set(h ? 0x3dff7c : 0xffffff);
   meterS.visible = hang && L.m.grip < 5;
   if (meterS.visible) { const g = meter.getContext("2d"); g.fillStyle = "#111"; g.fillRect(0, 0, 64, 10); g.fillStyle = s.grip > .35 ? "#38d96b" : "#ff4d4d"; g.fillRect(1, 1, 62 * Math.max(0, s.grip), 8); meterTex.needsUpdate = true; meterS.position.set(s.x, s.y + 2.4, s.z); }
 }
