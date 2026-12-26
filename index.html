@@ -59,6 +59,17 @@
   .game .body { padding: 12px 14px 14px; }
   .game b { display: block; font-size: 17px; line-height: 1.2; }
   .game small { display: block; color: #b9b7e6; font-size: 13px; margin-top: 4px; }
+  .folders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .folder { display: block; text-align: center; text-decoration: none; color: #fff; background: #1d1b45; border: 2px solid #3d3a85; border-radius: 18px; padding: 24px 12px; transition: transform .15s, border-color .15s; }
+  .folder:hover, .folder:focus-visible { transform: translateY(-4px); border-color: #ffd23f; outline: none; }
+  .folder .icon { font-size: 58px; line-height: 1.1; }
+  .folder b { display: block; font-size: 20px; margin-top: 6px; }
+  .folder .peek { font-size: 22px; margin-top: 8px; }
+  .folder small { display: block; color: #b9b7e6; font-size: 14px; margin-top: 6px; }
+  .crumb { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .crumb a { color: #ffd23f; font-weight: 700; text-decoration: none; padding: 10px 0; }
+  .crumb h2 { font-size: 24px; }
+  [hidden] { display: none !important; }
   .empty { text-align: center; color: #b9b7e6; padding: 30px; display: none; }
   footer { text-align: center; color: #7d7bb3; font-size: 13px; margin-top: 30px; }
 
@@ -67,6 +78,7 @@
     .game .art { height: 80px; font-size: 42px; }
     .game b { font-size: 15px; }
     .featured { flex-wrap: wrap; }
+    .folders { grid-template-columns: 1fr; }
     .featured .go { width: 100%; text-align: center; }
   }
   /* Same phone layout when the page is zoomed up from Chrome's "Desktop site" mode */
@@ -75,6 +87,7 @@
   .phone-zoom .game .art { height: 80px; font-size: 42px; }
   .phone-zoom .game b { font-size: 15px; }
   .phone-zoom .featured { flex-wrap: wrap; }
+  .phone-zoom .folders { grid-template-columns: 1fr; }
   .phone-zoom .featured .go { width: 100%; text-align: center; }
 </style>
 </head>
@@ -96,6 +109,8 @@
   </a>
 
   <input class="search" id="search" type="search" placeholder="🔍 Search games or makers…" aria-label="Search games">
+  <div class="folders" id="folders"></div>
+  <div class="crumb" id="crumb" hidden><a href="#">← All folders</a><h2 id="folderName"></h2></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty">No games match that search.</div>
 
@@ -129,23 +144,45 @@ const GAMES = [
   { file: "fact_or_fib.html", title: "Fact or Fib?", sub: "Class Quiz", emoji: "🧐", color: "#0d9488" },
 ];
 
-const grid = document.getElementById("grid");
-grid.innerHTML = GAMES.map(g => `
-  <a class="game" href="${g.file}" data-search="${(g.title + " " + (g.by || g.sub)).toLowerCase()}">
+// A game by both Hazel and Kate goes in both folders. Everything else goes in the last one.
+const madeBy = (g, name) => (g.by || "").split(" & ").includes(name);
+const FOLDERS = [
+  { id: "kate", name: "Kate's games", has: g => madeBy(g, "Kate") },
+  { id: "hazel", name: "Hazel's games", has: g => madeBy(g, "Hazel") },
+  { id: "everyone", name: "Everyone else", has: g => !madeBy(g, "Kate") && !madeBy(g, "Hazel") },
+];
+const $ = id => document.getElementById(id);
+
+$("folders").innerHTML = FOLDERS.map(f => {
+  const games = GAMES.filter(f.has);
+  return `
+  <a class="folder" href="#${f.id}">
+    <div class="icon">📁</div><b>${f.name}</b>
+    <div class="peek">${games.slice(0, 4).map(g => g.emoji).join(" ")}</div>
+    <small>${games.length} games</small>
+  </a>`;
+}).join("");
+
+// Shows the folders, one open folder (#hazel in the address) or search results from every folder.
+function show() {
+  const q = $("search").value.trim().toLowerCase();
+  const folder = FOLDERS.find(f => "#" + f.id === location.hash);
+  const games = q ? GAMES.filter(g => (g.title + " " + (g.by || g.sub)).toLowerCase().includes(q))
+    : folder ? GAMES.filter(folder.has) : [];
+  $("folders").hidden = !!(q || folder);
+  $("crumb").hidden = !!q || !folder;
+  $("folderName").textContent = folder ? "📂 " + folder.name : "";
+  $("grid").innerHTML = games.map(g => `
+  <a class="game" href="${g.file}">
     <div class="art" style="background:${g.color}">${g.emoji}</div>
     <div class="body"><b>${g.title}</b><small>${g.by ? "by " + g.by : g.sub}</small></div>
   </a>`).join("");
-
-document.getElementById("search").addEventListener("input", e => {
-  const q = e.target.value.trim().toLowerCase();
-  let shown = 0;
-  grid.querySelectorAll(".game").forEach(el => {
-    const hit = el.dataset.search.includes(q);
-    el.style.display = hit ? "" : "none";
-    shown += hit;
-  });
-  document.getElementById("empty").style.display = shown ? "none" : "block";
-});
+  $("empty").style.display = q && !games.length ? "block" : "none";
+}
+$("search").addEventListener("input", show);
+addEventListener("hashchange", () => { $("search").value = ""; show(); });
+addEventListener("pageshow", show);
+show();
 </script>
 </body>
 </html>
